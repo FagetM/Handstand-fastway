@@ -38,7 +38,7 @@ function plancheDays(){ const since = (() => { const x = new Date(); x.setHours(
 function handDays(){ const out = new Set([1, 2, 3, 4, 5, 6].map(ago)), d = daysWhere((l, i) => !!i); (S.zw || []).forEach(x => d.add(x)); return [...d].filter(x => out.has(x)).length; }
 function needRest(){ const days = daysWhere((l, i) => !!i); (S.zw || []).forEach(x => days.add(x));
   return !days.has(ago(0)) && days.has(ago(1)) && days.has(ago(2)) && days.has(ago(3)); }
-function forceDays(){ const out = daysWhere((l, i) => (i && FORCE(i)) || /^pg:Planche/i.test(l.id)); (S.zf || []).forEach(d => out.add(d)); return out; }
+function forceDays(){ const out = daysWhere((l, i) => (i && HEAVY(i)) || /^pg:Planche/i.test(l.id)); (S.zf || []).forEach(d => out.add(d)); return out; }
 function forceOk(){ const fd = forceDays(), d = new Date(); d.setDate(d.getDate() - 1); if (fd.has(dayKey(d))) return false;
   let n = 0; for (let i = 1; i <= 6; i++) { const x = new Date(); x.setDate(x.getDate() - i); if (fd.has(dayKey(x))) n++; }   // sur 7 jours glissants, pas du lundi au dimanche
   return n < 3 || fd.has(dayKey(Date.now())); }
@@ -106,22 +106,25 @@ function builtinBlocks(){
   // celle travaillée il y a le plus longtemps passe en premier — aucune discipline n’étouffe les autres
   // les fondations qui mènent à la planche (appui, pompes, dips) comptent comme de la planche : elles ont leur place chaque jour, pas derrière la roue
   const plPre = reqsOf("pl_lean"), disc = id => /^oa_/.test(id) ? "oa" : /^pl_/.test(id) || plPre.has(id) ? "pl" : /^pr_(lsit|stradL|pikeLift|stradLift|vsit|vsitC|extSup)$/.test(id) ? "comp" : /^pr_/.test(id) ? "pr" : /^ul_/.test(id) ? "ul" : "eq";
-  const cand = open.filter(id => !FORCE(id) && (oaOk || !/^oa_/.test(id))), heads = [], seen = new Set();
+  const prYest = daysWhere((l, i) => !!i && PRSK(i)).has(ago(1));   // une montée technique, jamais deux jours de suite
+  const cand = open.filter(id => !HEAVY(id) && (oaOk || !/^oa_/.test(id)) && !(PRSK(id) && prYest)), heads = [], seen = new Set();
   cand.forEach(id => { const d = disc(id); if (!seen.has(d)) { seen.add(d); heads.push(id); } });
   // retard d’une figure = jours depuis son dernier travail, rapportés à son rythme cible (équilibre et un bras 3 j, compression et force 4 j)
-  const late = id => (Date.now() - (lastWorked(id) || Date.now() - 30 * 864e5)) / 864e5 / (/^(eq|oa)$/.test(disc(id)) ? 3 : disc(id) === "pr" ? 2.3 : 4) * (EX && disc(id) === EX ? 2 : 1);   /* montées : un geste, travaillé jusqu’à 3 fois par semaine ; la discipline prioritaire passe devant */
+  const late = id => (Date.now() - (lastWorked(id) || Date.now() - 30 * 864e5)) / 864e5 / (disc(id) === "oa" ? 2.2 : disc(id) === "eq" || disc(id) === "pr" ? 3 : 4) * (EX && disc(id) === EX ? 2 : 1);   /* montées : un geste, travaillé jusqu’à 3 fois par semaine ; la discipline prioritaire passe devant */
   // les plus en retard d’abord, une figure par discipline ; une figure laissée plus de 10 jours passe d’office, même si sa discipline est déjà servie
   const byLate = cand.slice().sort((a, b) => late(b) - late(a)); let nonF = []; { const got = new Set();
     byLate.forEach(id => { const d = disc(id), over = (Date.now() - lastWorked(id)) / 864e5 > 10 && lastWorked(id) > 0; if (!got.has(d) || over) { got.add(d); nonF.push(id); } });
     nonF = nonF.concat(byLate.filter(id => !nonF.includes(id))); }
   // force : la planche passe en priorité 2 jours sur 3 ; sinon la figure de force travaillée le moins récemment
-  const F = open.filter(FORCE).sort((a, b) => lastWorked(a) - lastWorked(b)), plF = F.filter(id => /^pl_/.test(id)), npF = F.filter(id => !/^pl_/.test(id)), plOk = plancheDays() < (EX === "pl" && !profHeavy() ? 3 : 2) && plF[0], plDue = plOk && plancheDays() < 2 && (Date.now() - (lastWorked(plF[0]) || 0)) / 864e5 >= 2, pickF = (plDue && plF[0]) || (plOk && (!npF.length || late(plF[0]) >= late(npF[0]) * 0.6) && plF[0]) || npF[0] || (plOk ? plF[0] : null);   /* la planche garde la priorité, sauf quand une autre figure de force a pris trop de retard */   /* planche 2 jours sur les 7, les montées le 3e */   // la planche 3 jours sur 7, le reste de la force ensuite
+  const famLast = {}; Object.keys(MS).forEach(x => { if (HEAVY(x)) famLast[famF(x)] = Math.max(famLast[famF(x)] || 0, lastWorked(x) || 0); });
+  const mnDays = (() => { const d = daysWhere((l, i) => !!i && famF(i) === "mn" && HEAVY(i)); return [1, 2, 3, 4, 5, 6].filter(k => d.has(ago(k))).length; })();   // manna : 2 jours sur 7 au plus (épaules en extension, coudes), 3 si c’est la priorité
+  const F = open.filter(id => HEAVY(id) && !(famF(id) === "mn" && mnDays >= (EX === "pr" ? 3 : 2))).sort((a, b) => (famLast[famF(a)] || 0) - (famLast[famF(b)] || 0) || lastWorked(a) - lastWorked(b)),   /* la famille la plus en retard d’abord (manna, descentes, combo), puis la figure la plus en retard */ plF = F.filter(id => /^pl_/.test(id)), npF = F.filter(id => !/^pl_/.test(id)), plOk = plancheDays() < (EX === "pl" && !profHeavy() ? 3 : 2) && plF[0], plDue = plOk && plancheDays() < 2 && (Date.now() - (lastWorked(plF[0]) || 0)) / 864e5 >= 2, pickF = (plDue && plF[0]) || (plOk && (!npF.length || late(plF[0]) >= late(npF[0]) * 0.6) && plF[0]) || npF[0] || (plOk ? plF[0] : null);   /* la planche garde la priorité, sauf quand une autre figure de force a pris trop de retard */   /* planche 2 jours sur les 7, les montées le 3e */   // la planche 3 jours sur 7, le reste de la force ensuite
   let next;
   if (fok && pickF && !fConf && !tired) next = nMs === 1 ? (dn % 2 || !nonF.length ? [pickF] : [nonF[0]]) : nonF.slice(0, nMs - 1).concat([pickF]);
   else next = nonF.slice(0, nMs);
   // séance longue : une deuxième figure de force d’une autre famille, si elle attend depuis plus de 4 jours (2 par jour au plus)
-  if (fok && pickF && !fConf && !tired && nMs >= 3 && next.includes(pickF)) { const f2 = F.find(id => id !== pickF && !/^pl_/.test(id) && disc(id) !== disc(pickF) && late(id) > 1); if (f2) next = [next[0], f2, pickF]; }
-  if (next.length < nMs) next = next.concat((fok && !tired ? F : []).filter(id => !next.includes(id) && !(/^pl_/.test(id) && (confIds.some(c => /^pl_/.test(c)) || plancheDays() >= (EX === "pl" && !profHeavy() ? 3 : 2) || next.some(x => /^pl_/.test(x))))).slice(0, Math.max(0, 2 - fConf - next.filter(FORCE).length))).slice(0, nMs);   // 2 figures de force par jour au plus
+  if (fok && pickF && !fConf && !tired && nMs >= 3 && next.includes(pickF)) { const f2 = F.find(id => id !== pickF && !/^pl_/.test(id) && famF(id) !== famF(pickF) && late(id) > 0.6); if (f2) next = [next[0], f2, pickF]; }
+  if (next.length < nMs) next = next.concat((fok && !tired ? F : []).filter(id => !next.includes(id) && !(/^pl_/.test(id) && (confIds.some(c => /^pl_/.test(c)) || plancheDays() >= (EX === "pl" && !profHeavy() ? 3 : 2) || next.some(x => /^pl_/.test(x))))).slice(0, Math.max(0, 2 - fConf - next.filter(HEAVY).length))).slice(0, nMs);   // 2 figures de force par jour au plus
   // rien d’ouvert aujourd’hui (un bras au repos, pas de force) : séance de mobilité plutôt qu’une page vide
   if (!next.length && !confIds.length) return soupleDay(PS);
   // combo : un seul par jour, en tout début de séance (frais) ; ces jours-là, le travail sur un bras est écourté
@@ -137,7 +140,7 @@ function builtinBlocks(){
     const ecc = ["pl_fullNeg","pl_hsDown","pl_halfPress"].includes(id), plR = /^pl_/.test(id) && m.type === "reps", sets = ecc ? 4 : plR ? Math.min(5, Math.max(3, Math.round(pl.sets * scale))) : Math.max(3, Math.round(pl.sets * scale)),   /* excentriques en full planche : 4 × 1, jamais plus */
       tries = ecc || pain || PS.phase === 2 || (PS.phase === 3 && (PS.zone === "coude" || PS.zone === "epaule") && FORCE(id)) || tired || deload || (S.caution && Date.now() - S.caution < 36 * 3600e3) ? 0 : plR ? Math.min(1, pl.tries || 0) : pl.tries || 0;
     if (pl.attempts) return Object.assign(base, {kind:"hold", note:pl.sides ? "Alterne gauche et droite à chaque essai, en commençant par ton côté faible : il a un essai de plus." : undefined,
-      sets:Array.from({length:pl.sides ? Math.min(ulDay || next.some(FORCE) ? 13 : (/^oa_(lift|oahs|oahsw|oahs10)$/.test(id) && !PS.phase ? 25 : 17), sets * 2 + 1) : Math.min(pl.sets, sets)}, ()=>({goal:pl.T, rest:pl.rest || 30, max:true}))});   /* nombre impair : le côté faible, qui commence, a un essai de plus */
+      sets:Array.from({length:pl.sides ? Math.min(ulDay || next.some(HEAVY) ? 13 : (/^oa_(lift|oahs|oahsw|oahs10)$/.test(id) && !PS.phase ? 25 : 17), sets * 2 + 1) : Math.min(pl.sets, sets)}, ()=>({goal:pl.T, rest:pl.rest || 30, max:true}))});   /* nombre impair : le côté faible, qui commence, a un essai de plus */
     if (m.type === "check") return Object.assign(base, {kind:"reps", note:/^ul_/.test(id) ? "Une réussite par séance suffit : il en faut sur 3 séances, à 2 jours d’écart au moins, sur 10 jours au moins." : "Réussis-la 3 fois dans la séance, deux jours différents, pour la valider.", sets:Array.from({length:/^ul_/.test(id) ? 4 : /^pr_/.test(id) ? 6 : Math.max(5, Math.min(sets, 8))}, ()=>({reps:1, lab:"essai", rest:/^ul_/.test(id) ? 180 : /^pr_/.test(id) ? 120 : 45}))});   /* montées : 6 essais, repos complet */
     const pr = /^pl_/.test(id), short = pr && (m.target || 0) <= 20; // planche : bras tendus, on récupère complètement (moins long sur les tenues courtes)
     if (id === "pl_fullNeg") base.note = "Descente de 3 s au moins, sinon elle ne compte pas.";

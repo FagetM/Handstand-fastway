@@ -37,6 +37,11 @@ const painRecent = () => painState().phase === 1;
 // habiletés d’équilibre (y compris sur un bras) : des essais tenus jusqu’à la chute, pas des séries de force
 const FREE = m => m.type === "hold" && ["b1","b2","inter","onearm"].includes(m.sec) && m.id !== "oa_wall" && !/^oa_(sidehold|finger|strarm)/.test(m.id);   // tenues avec appui : séries par côté, pas des essais libres   // un bras au mur : séries de force par côté
 const FORCE = id => (/^(pl_|pr_)/.test(id) && !["pr_lift1","pr_walk","pr_float","pr_lsit","pr_stradL","pr_pikeLift","pr_stradLift","pr_vsit","pr_vsitC","pr_extSup"].includes(id)) || /^ul_/.test(id) || id === "fd_push" || id === "fd_dips" || id === "in_hspu";
+// montées « geste technique » (séries courtes de 1 à 2 répétitions, toujours fraîches) : elles se placent dans la semaine comme une habileté, pas comme de la force lourde
+const PRSK = id => { const m = MS[id]; return !!m && /^pr_/.test(id) && m.type === "reps" && !/Lift$|^pr_(walk|float)$/.test(id) && !/[Nn]eg|halfSt/.test(id); };
+const HEAVY = id => FORCE(id) && !PRSK(id);   // ce qui demande un jour de repos entre deux : planche, descentes, manna, combo
+// familles de force lourde : chacune a son tour, aucune n’étouffe les autres
+const famF = id => /^pl_/.test(id) ? "pl" : /^pr_(manna|mannaP|vsitH)/.test(id) ? "mn" : /^pr_/.test(id) ? "pr" : /^ul_/.test(id) ? "ul" : "x";
 // plateau : 3 semaines sans progrès (au moins 4 séances, meilleur temps +5 % au plus, aucune séance validée)
 function plateau(id){
   const m = MS[id]; if (!m || st(id).done || m.type === "check" || (m.target && st(id).best >= m.target)) return null;   // cible déjà tenue : il reste à valider, pas un plateau
