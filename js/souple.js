@@ -10,7 +10,7 @@ const ROM = [
     lv:["Bassin à plus de 30 cm du sol","Bassin à 30 cm","Bassin à 15 cm","Presque au sol","Au sol"], act:"cavalier", pas:["ecartF"], an:"z_midsplit", split:true, for:["press","planche"]},
   {id:"front", name:"Grand écart antéro-postérieur", yoga:"Hanumanāsana", how:"Bassin de face, genou arrière posé, un bloc sous la cuisse avant : descends des deux côtés.", sides:true,
     lv:["Bassin à plus de 30 cm du sol","Bassin à 30 cm","Bassin à 15 cm","Presque au sol","Au sol"], act:"jambesMur", pas:["demiEcart","fente","ecartAP"], an:"z_frontsplit", split:true, for:[]},
-  {id:"epaules", name:"Épaules au-dessus de la tête", yoga:"Uttāna Śiśosana", how:"Dos au mur, talons à 10 cm, bas du dos et côtes plaqués : monte les bras tendus au-dessus de la tête, vers le mur.",
+  {id:"epaules", name:"Épaules au-dessus de la tête", yoga:"Ūrdhva Hastāsana", how:"Dos au mur, talons à 10 cm, bas du dos et côtes plaqués : monte les bras tendus au-dessus de la tête, vers le mur.",
     lv:["Poignets à 20 cm du mur","Poignets à 10 cm","Poignets au mur, côtes basses"], act:"epAct", pas:["epaules"], an:"z_murEp", for:["onearm","b1","b2","inter","ultime"]},
   {id:"pont", name:"Pont", yoga:"Ūrdhva Dhanurāsana", how:"Pont sur les mains, bras tendus, épaules au-dessus des poignets : rapproche les mains des talons.",
     lv:["Pont bras pliés","Pont bras tendus","Mains à 40 cm des talons","Mains à 20 cm","Mains aux talons"], act:"epAct", pas:["pont"], an:"z_bridge", back:true, hands:true, sh:true, for:["ultime"]},

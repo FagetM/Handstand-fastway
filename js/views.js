@@ -146,7 +146,7 @@ function render(){
   if (S.chestQ && !document.querySelector("dialog[open]") && !(S.pain && Date.now() - S.pain < 3600e3)) {   /* jamais de cadeau juste après une douleur */ const q = S.chestQ; delete S.chestQ; save(); setTimeout(() => chestScene(q), 350); }
   if (!seen || seen.lvl !== Z.lvl || seen.b.length !== nowB.length) { S.seen = {lvl:Z.lvl, b:nowB}; save(); }
 
-  const nextId = ids.find(id=>!reqDone(id) && !msLocked(MS[id])) || ids.find(id=>!reqDone(id));
+  const tms = todayMs(), nextId = ids.find(id=>!reqDone(id) && !msLocked(MS[id]) && tms.has(id)) || ids.find(id=>!reqDone(id) && !msLocked(MS[id])) || ids.find(id=>!reqDone(id));   /* d’abord une figure que tu travailles aujourd’hui */
   { const d = new Date().toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}); $("todaySub").textContent = d.charAt(0).toUpperCase() + d.slice(1); }
   today: { // Aujourd’hui : la séance du jour d’un coup d’œil, et un seul bouton pour tout lancer
     const nc = $("nextCard"); nc.textContent = ""; pickP(); $("sessToggle").hidden = $("sess").hidden = false;
@@ -163,7 +163,7 @@ function render(){
       if (lock) c.append(icon("lock","lki")); c.append(all[id].name); c.setAttribute("aria-pressed", P.id === id); if (lock) c.setAttribute("aria-label", all[id].name + ", verrouillé");
       c.onclick = () => { if (lock) { toast("« " + all[id].name + " » s’ouvre après : " + lock); return; } pg().cur = id; save(); render(); }; chips.append(c); }); nc.append(chips);
     // météo du corps : comment tu te sens aujourd’hui ? (règle la séance d’équilibre)
-    if (P.builtin && dn && dn < tot) { const md = MOODS.find(x => x[0] === moodToday()); delete S.moodEdit; nc.append(el("div","moodset", "Séance en cours" + (md ? ", " + md[1] : ""))); }   /* séance commencée : on ne change plus la durée ni l’humeur */
+    if (P.builtin && dn && dn < tot) { const md = MOODS.find(x => x[0] === moodToday()); delete S.moodEdit; nc.append(el("div","moodset", S.endDay === dayKey(nowS()) ? "Séance terminée pour aujourd’hui" : "Séance en cours" + (md ? ", " + md[1] : ""))); }   /* séance commencée : on ne change plus la durée ni l’humeur */
     else if (P.builtin && moodToday() && !S.moodEdit) { const mk = moodToday(), md = MOODS.find(x => x[0] === mk), mb = el("button","moodset"); mb.textContent = nbsp("Réglage " + (S.mins || 30) + " min, " + md[1] + ", changer"); mb.onclick = () => { S.moodEdit = 1; render(); }; nc.append(mb); }
     else if (P.builtin && !S.moodEdit) { const mb = el("button","moodset"); mb.textContent = nbsp("Réglage " + (S.mins || 30) + " min · comment tu te sens ? ▾"); mb.onclick = () => { S.moodEdit = 1; render(); }; nc.append(mb); }   /* rien à décider pour démarrer : réglable d’une touche */
     else if (P.builtin) { const mw = el("div","mood"), mk = moodToday(); mw.append(el("span",null,"Aujourd’hui, je suis…"));
@@ -207,7 +207,8 @@ function render(){
       const bt = el("button","btn big top" + (dn >= tot || stopped ? " done" : ""), dn >= tot ? "Séance faite. Voir mon parcours" : stopped ? "Séance terminée. Voir mon parcours" : dn ? "Reprendre (" + dn + " / " + tot + ")" : "Démarrer" + " (" + Math.max(5, Math.round(estSecs(day.blocks) / 60)) + " min)"); 
       bt.onclick = () => { if (dn >= tot || stopped) { showTab("path"); return; } startGuided(); }; nc.insertBefore(bt, list);   /* au-dessus de la liste : il ne flotte plus par-dessus les exercices */
       if (stopped) { nc.insertBefore(el("div","tmeta","Arrêtée après " + dn + " séries sur " + tot + ". C’est compté."), list); const re = el("button","lnk","Reprendre quand même"); re.onclick = () => startGuided(); nc.append(re); }
-      else if (dn && dn < tot) { const fin = el("button","lnk","Terminer la séance ici"); fin.onclick = () => { selDay = todayIdx(); endSession(); }; nc.append(fin); }   // finir plus tôt : le ressenti est demandé, la séance compte
+      if (!stopped && dn < tot && day.blocks.length > 3) { const b2 = el("button","btn line", dn ? "Reprendre la séance" : "Démarrer la séance"); b2.onclick = () => startGuided(); nc.append(b2); }   /* au pied de la liste : plus besoin de remonter */
+      if (!stopped && dn && dn < tot) { const fin = el("button","lnk","Terminer la séance ici"); fin.onclick = () => { selDay = todayIdx(); endSession(); }; nc.append(fin); }   // finir plus tôt : le ressenti est demandé, la séance compte
       if (dn >= tot && P.builtin) { const sw = softWeek() < 2, z = el("button","zenhint"); z.append(el("b",null, sw ? "Souplesse douce, 20 min" : "Récup active, 8 min"), el("span",null, sw ? softWeek() + " sur 2 cette semaine" : "Mobilité après l’effort")); z.onclick = () => openZen(sw ? "souple" : "recup"); nc.append(z); }
       if (dn >= tot) nc.append(el("div","tmeta", daySummary()));
       // effacer le dernier enregistrement du jour (une erreur de saisie, une série notée deux fois)

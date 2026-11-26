@@ -361,9 +361,9 @@ function renderSess(){
   dh.append(el("h2",null,DAYN[selDay] + (selDay === todayIdx() ? ", aujourd’hui" : "")));
   if (P.builtin && selDay !== todayIdx() && !Object.keys(vals).length) { // les autres jours se composent le jour même : on montre le rythme de la semaine, pas une copie d’aujourd’hui
     const open = goalOf().ms.filter(id => !st(id).done && !msLocked(MS[id]) && !eqSkip(id)), lab = id => /^oa_/.test(id) ? "Un bras" : /^pl_/.test(id) ? "Planche" : famF(id) === "mn" ? "Manna" : /^pr_/.test(id) ? "Montées et équerres" : /^ul_/.test(id) ? "Combo" : /^fd_/.test(id) ? "Bases (force, gainage)" : "Équilibre", seen = {};
-    open.forEach(id => { const l = lab(id); if (!(l in seen)) seen[l] = planFor(MS[id]).days; });
+    open.forEach(id => { const l = lab(id), d = planFor(MS[id]).days || 0, q = seen[l] || (seen[l] = [d, d]); q[0] = Math.min(q[0], d); q[1] = Math.max(q[1], d); });   /* selon la figure : une fourchette */
     dh.append(el("p","mut","Cette séance se composera ce jour-là, selon ce que tu auras fait avant et ta forme du moment."), el("div","lab","Ton rythme de la semaine"));
-    Object.entries(seen).forEach(([l, d]) => { const r = el("div","cyrec"); r.append(el("span",null,l), el("b",null, d ? (d > 1 ? d + " séances" : "1 séance") : "selon la forme")); dh.append(r); });
+    Object.entries(seen).forEach(([l, d]) => { const r = el("div","cyrec"); r.append(el("span",null,l), el("b",null, d[1] ? (d[0] && d[0] !== d[1] ? d[0] + " à " + d[1] + " séances" : d[1] > 1 ? d[1] + " séances" : "1 séance") : "selon la forme")); dh.append(r); });
     box.append(dh); return; }
   const info = !day.blocks.length ? (day.type === "rest" && !P.routines ? "Récupération active : mobilité, étirements, marche. Pas de travail de force." : day.type === "rest" ? "Jour de repos dans ce programme." : "Rien de prévu ce jour-là dans ce programme.")
     : day.circuit ? day.name + ". Circuit : " + day.circuit.rounds + " tours, les exercices s’enchaînent, repos " + restTxt(day.circuit) + " entre les tours."
@@ -455,7 +455,7 @@ function feedback(kind){ if (window._lateToast) { const lt = window._lateToast; 
     if (!L.some(p => p.zone === z && S.pain - p.t < 6 * 3600e3)) { L.push({t:S.pain, zone:z}); if (S.painLog.length > 50) S.painLog.shift(); }
     // la séance du jour se recompose sans la zone douloureuse : ce qui était fait reste dans l’historique, mis de côté
     if (S.bday && S.bday.d === dayKey(nowS()) && P && P.builtin) { const k = wkKey(todayIdx()), o = pg().wk[k]; if (o && Object.keys(o).length) { (pg().wkPain || (pg().wkPain = {}))[k] = o; delete pg().wk[k]; } delete S.bday; } }
-  sessRes = {}; S.ecoute = Date.now(); save(); $("fbDlg").close(); render();   // juste après : l’invitation à écouter le corps, sur Aujourd’hui
+  sessRes = {}; S.ecoute = Date.now(); save(); $("fbDlg").close(); render(); window.scrollTo(0, 0);   // juste après : l’invitation à écouter le corps, sur Aujourd’hui
   if (sessVal && MS[sessVal] && st(sessVal).done) { const id = sessVal; sessVal = null; showTab("path"); goHere(id); if (window.A3 || typeof A3 !== "undefined") { try { A3.celebrate(); } catch(e){} } setTimeout(() => { toast("« " + MS[id].name + " » validée."); quick(id); }, 900); return; }
   toast(kind === "easy" ? "Noté : ça monte." : kind === "hard" ? "Noté : on réduit." : kind === "pain" ? (S.painZone === "poignet" ? "Noté. " + (painState().again ? "Deuxième fois en 3 semaines : 7 jours" : "3 jours") + " sans appui sur les mains." : S.painZone === "epaule" || S.painZone === "coude" ? "Noté : " + (painState().days || 7) + " j sans un bras, planche, montées." : S.painZone === "jambe" ? "Noté : pas de grand écart pendant " + (painState().days || 3) + " jours, puis reprise douce." : "Noté : séances allégées.") + (painState().again ? " Ça revient : consulte un kiné." : "") : (sessPR ? "Nouveau record : " + num(sessPR[1]) + sessPR[2] + " en " + sessPR[0] + "." : "Séance enregistrée."));
 }
@@ -464,6 +464,8 @@ function feedback(kind){ if (window._lateToast) { const lt = window._lateToast; 
 function freezeDay(){ if (P && P.builtin && !(S.bday && S.bday.d === dayKey(nowS()))) { S.bday = {d:dayKey(nowS()), blocks:builtinBlocks()}; save(); pickP(); } }
 let sessVal = null;   // figure validée pendant la séance : fêtée à la fin, sur le parcours
 let sessPR = null;   // record battu pendant la séance, annoncé à la fin
+// les figures de la séance du jour (hors vérifications) : « Toi » et la prochaine victoire s’y posent d’abord
+function todayMs(){ try { return new Set(P && P.builtin ? pDay(todayIdx()).blocks.filter(b => b.ms && !b.confirm).map(b => b.ms) : []); } catch (e) { return new Set(); } }
 function startGuided(){ delete S.endDay; sessVal = null; sessPR = null; sessRes = {}; sessT = 0; selDay = todayIdx(); sessT = Date.now(); voiceUnlock();
   freezeDay(); const nx = nextSet(); if (!nx) return; AUTO = true; openSet(nx[0], nx[1]); }
 // dernière série finie : on ferme et, en séance guidée, on demande le ressenti (il règle la charge suivante)
@@ -550,7 +552,7 @@ $("sdNo").onclick = () => { if (sd && sd.fx && sd.s.lab === "essai") saveFixed(0
 // passer un exercice : ce qui est fait reste, le reste du bloc disparaît pour aujourd’hui (jamais pour une vérification du bilan)
 $("sdSkip").onclick = () => { if (!sd || !S.bday || !S.bday.blocks[sd.bi]) return; const bi = sd.bi, blk = S.bday.blocks[bi], vals = wkGet(selDay), done = blk.sets.filter((_, i) => vals[bi + "-" + i] != null).length; sdStop();
   if (done) blk.sets = blk.sets.slice(0, done); else { blk.sets = blk.sets.slice(0, 1); const k = wkKey(selDay); (pg().wk[k] || (pg().wk[k] = {}))[bi + "-0"] = -1; }   // -1 : passé, ni réussi ni raté
-  save(); toast("Passé pour aujourd’hui. Il reviendra."); const nx = nextSet(); if (nx) openSet(nx[0], nx[1]); else closeEnd(); };   // « pas encore » : l’essai compte, sans réussite
+  save(); const nx = nextSet(); if (nx) openSet(nx[0], nx[1]); else closeEnd(); };   // « pas encore » : l’essai compte, sans réussite
 function saveFixed(v){
   const {b, s, day, si} = sd; sdStop();
   const val = v != null ? v : s.dur != null ? sDur(s, day.scale) : s.reps; storeSet(val);

@@ -67,7 +67,8 @@ function renderSommet(){
   const isGoal = id === gt, gms = isGoal ? goalOf().ms.filter(x => !eqSkip(x)) : null;   // ton but : le même compte que ta quête
   const done = gms ? gms.filter(x => st(x).done).length : [...anc].filter(r => reqDone(r)).length, tot = gms ? gms.length : anc.size || 1, pct = Math.round(done / tot * 100), y = yogaOf(id);
   box.hidden = false;
-  const near0 = Object.values(MS).filter(f => !f.alt && !st(f.id).done && !msLocked(f) && f.target && P.fin[f.id] > 0).map(f => [f, P.fin[f.id]]).sort((a, b) => a[1] - b[1])[0], aid = near0 ? near0[0].id : id;
+  const dayMs = todayMs(), inDay = i => dayMs.has(i) ? 1 : 0;   /* une figure de ta séance du jour passe devant */
+  const near0 = Object.values(MS).filter(f => !f.alt && !st(f.id).done && !msLocked(f) && f.target && P.fin[f.id] > 0).map(f => [f, P.fin[f.id]]).sort((a, b) => a[1] - b[1]).sort((a, b) => inDay(b[0].id) - inDay(a[0].id))[0], aid = near0 ? near0[0].id : id;
   const art = el("span","smart"), sp = el("span","sp"); sp.dataset.pose = poseId(aid); sp.dataset.anim = aid; sp.dataset.lk = ""; sprPaint(sp, 88); art.append(sp);   // la figure de la prochaine victoire
   if (!near0) { const wr = el("span","laurel"); wr.innerHTML = laurel(); art.prepend(wr); }
   // d’abord la victoire proche (une figure ouverte, datée en semaines), puis le sommet, avec une fourchette plutôt qu’une date lointaine

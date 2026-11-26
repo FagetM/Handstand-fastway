@@ -66,8 +66,8 @@ function plStep(){
   if (!S.plAdv && plN > 0 && (st("in_str60").done || st("b1_free5").done) && goalOf().ms.some(x => !st(x).done && /^(pl_|pr_|oa_)/.test(x))) { S.plAdv = 1; return plAdv(); }
   if (!id && !S.plRom && typeof ROM !== "undefined") { S.plRom = 1; return plRom(); }   // la souplesse fait partie du bilan, en une page
   if (!id) { S.placed = true; save(); render();
-    const way = new Set([...reqsOf(goalTop()), goalTop()]), opn = goalOf().ms.filter(x=>!st(x).done && !msLocked(MS[x]) && !eqSkip(x)), first = (() => { try { const b = builtinBlocks().find(x => x.ms && !x.confirm); return b && b.ms; } catch (e) { return null; } })(), nx = first || opn.find(x => way.has(x) && !SAFE.has(x)) || opn[0], gw = planWk(plan(), [goalTop()]);   // la première marche vers ton but, pas la roue de sécurité
-    box.append(el("div","lab","Bilan fini"), el("h2",null, nx ? "On commence par : " + MS[nx].name : "Tout est validé"));
+    const way = new Set([...reqsOf(goalTop()), goalTop()]), opn = goalOf().ms.filter(x=>!st(x).done && !msLocked(MS[x]) && !eqSkip(x)), first = (() => { try { const b = builtinBlocks().find(x => !["miseEnRoute","poignets"].includes(x.dk) && !x.confirm); return b && b.name; } catch (e) { return null; } })(), nx = opn.find(x => way.has(x) && !SAFE.has(x)) || opn[0], gw = planWk(plan(), [goalTop()]);   // la première marche vers ton but, pas la roue de sécurité
+    box.append(el("div","lab","Bilan fini"), el("h2",null, first || nx ? "On commence par : " + (first || MS[nx].name) : "Tout est validé"));   /* le premier exercice de la séance, après l’échauffement */
     if (gw) box.append(el("p","mut","Ton but, " + goalShort().toLowerCase() + " : " + rangeTxt(gw) + ", à ce rythme."));
     if ((S.confirm || []).length) box.append(el("p","mut","Ce que tu as déclaré sera vérifié en séance."));
     const b = el("button","btn","Démarrer la séance"); b.onclick = () => { $("plDlg").close(); showTab("today"); window.scrollTo(0,0); startGuided(); }; box.append(b);
