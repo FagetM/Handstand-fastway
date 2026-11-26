@@ -73,7 +73,7 @@ function renderSommet(){
   if (!near0) { const wr = el("span","laurel"); wr.innerHTML = laurel(); art.prepend(wr); }
   // d’abord la victoire proche (une figure ouverte, datée en semaines), puis le sommet, avec une fourchette plutôt qu’une date lointaine
   const g = el("span","grow");
-  if (near0) g.append(el("span","lab", S.ex && S.ex.sober ? "Prochaine étape" : "Prochaine victoire"), el("b","smn", near0[0].name + ", " + (near0[0].type === "reps" ? near0[0].target + " répétitions" : goalTxt(near0[0]))), el("span","mut", (t => /^vers/.test(t) ? "V" + t.slice(1) : "Vers " + t)(dateTxt(near0[1])) + "."));
+  if (near0) g.append(el("span","lab", (S.ex && S.ex.sober ? "Prochaine étape" : "Prochaine victoire") + (!dayMs.size && todayVerif() ? ", après tes vérifications du jour" : "")), el("b","smn", near0[0].name + ", " + (near0[0].type === "reps" ? near0[0].target + " répétitions" : goalTxt(near0[0]))), el("span","mut", (t => /^vers/.test(t) ? "V" + t.slice(1) : "Vers " + t)(dateTxt(near0[1])) + "."));
   const fw = P.fin[id], rng = fw ? (t => /^(vers|entre)/.test(t) ? t : "vers " + t)(rangeTxt(fw)) : "";
   const bar = el("span","smbar"), i = el("span"); i.style.width = pct + "%"; bar.append(i);
   const sl = el("span","lab smlab"); sl.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2Z" fill="currentColor"/></svg>'; sl.append(isGoal && S.goal ? " Ton but : " + goalShort().toLowerCase() : " Ton prochain sommet : " + m.name);

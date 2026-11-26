@@ -191,7 +191,7 @@ function render(){
         const one = s => s.goal ? (b.kind === "hold" ? s.goal + " s" : "× " + s.goal) : fixed(s) ? fixTxt(b, s, day.scale) : s.pct ? s.pct + " %" : "max";
         const u = s => b.kind === "hold" ? one(s) : one(s).replace("× ", "") + " rép.", ess = n => n + (n > 1 ? " essais" : " essai");
         const dose = mx.length && !work.length ? ess(mx.length) + " calmes" : mx.length ? work.length + " × " + u(work[0]) + " + " + ess(mx.length) + " à " + u(mx[0]) : b.sets.length > 1 ? (s0.lab ? (s0.lab === "essai" ? "jusqu’à " : "") + b.sets.length + " " + s0.lab + (b.sets.length > 1 ? "s" : "") : b.sets.length + " × " + (fixed(s0) ? fixTxt(b, s0, day.scale) : u(s0))) : fixed(s0) ? fixTxt(b, s0, day.scale) : u(s0);
-        g.append(el("div","tn2", b.name), el("div","td", dose + (b.ms && !b.confirm && canValToday(b.ms) ? ", validation possible aujourd’hui" : "")));
+        g.append(el("div","tn2", b.name), el("div","td", dose + (b.mus && b.w ? ", " + b.w + " kg" : "") + (b.ms && !b.confirm && canValToday(b.ms) ? ", validation possible aujourd’hui" : "")));
         const dots = el("div","dots"); if (dn) b.sets.forEach((s,si)=>{ const v = vals[bi + "-" + si]; dots.append(el("i", (v === -1 ? "" : v != null ? (b.kind === "hold" && s.goal && v < s.goal * 0.95 ? "half" : "ok") : "") + (s.max ? " t" : ""))); }); g.append(dots);
         b.sets.forEach(s=>{ secs += (s.rest || 20) + (s.goal && b.kind === "hold" ? s.goal : s.dur ? sDur(s, day.scale) * (s.sides ? 2 : 1) : 25); });
         const skp = vals[bi + "-0"] === -1; if (skp) g.querySelector(".td").textContent = "Passé aujourd’hui";
@@ -229,7 +229,7 @@ function render(){
   // le Parcours, c’est le ciel : la montée de nuit, avec ton objectif et ses dates en haut, ta prochaine figure en bas
   const tree = $("tree"), keepY = window.scrollY; if (sprIO) tree.querySelectorAll(".sp").forEach(sp => { sprIO.unobserve(sp); sprLive.delete(sp); }); tree.textContent = ""; $("pathTop").textContent = "";
   $("v-path").classList.add("cstmode");
-  { const gw = planWk(plan(), [goalTop()]); tree.append(skyFull(figSky(nextId), "Parcours", gw ? goalShort() + " : " + rangeTxt(gw) : "Tout ton arbre, d’un coup d’œil", "Mes dates", () => { openEta(); const d = $("etaDlg"); if (!d.open) d.showModal(); })); }
+  { const gw = planWk(plan(), [goalTop()]); tree.append(skyFull(figSky(nextId, tms.size ? null : todayVerif()), "Parcours", gw ? goalShort() + " : " + rangeTxt(gw) : "Tout ton arbre, d’un coup d’œil", "Mes dates", () => { openEta(); const d = $("etaDlg"); if (!d.open) d.showModal(); })); }
   if (keepY) window.scrollTo(0, keepY);
 
   $("countdown").value = String(Math.max(3, S.countdown || 0)); $("theme").value = S.theme || "dark";

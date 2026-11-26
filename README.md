@@ -4,7 +4,7 @@ App perso pour suivre ma progression en équilibre sur les mains, jalon par jalo
 
 - **Parcours** : l'arbre de compétences (Starter → Beginner → Intermediate → One Arm, plus Press, Low Balances et Planche), avec la prochaine étape mise en avant.
 - **Séance** : la séance du jour d'un programme importé depuis un fichier (séries, cibles calculées sur le record, repos automatique). Le contenu des programmes n'est pas dans ce dépôt.
-- **Musculation et cardio** : en fin de séance, en plus du temps réglé (`muscuBlocks` dans `js/seance.js`) : jambes 2 fois par semaine, haut du corps en séries longues 2 fois, cardio en fractionné 1 à 2 fois (rameur ou circuit au poids du corps). Les répétitions montent d'abord, puis le niveau de l'exercice ; la zone douloureuse est épargnée. Désactivable dans les Réglages.
+- **Musculation et cardio** : en fin de séance, en plus du temps réglé (`muscuBlocks` dans `js/seance.js`) : jambes 2 fois par semaine, haut du corps en séries longues 2 fois, cardio en fractionné 1 à 2 fois (rameur ou circuit au poids du corps). Les répétitions montent d'abord, puis le niveau de l'exercice, puis la charge (gilet lesté ou haltères, déclarés dans le matériel) ; on note les répétitions et les kilos réellement faits ; la zone douloureuse est épargnée. Désactivable dans les Réglages.
 - **Chrono** : compte à rebours, bip à l'objectif, record enregistré et jalon validé automatiquement.
 - **Journal** : historique des essais, jours d'affilée, séances sur 7 jours.
 - **Hors ligne** : les données restent sur l'appareil (export / import dans Réglages).

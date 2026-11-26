@@ -62,16 +62,18 @@ function skyMap(o){
   const clear = () => { wrap.classList.remove("sel"); wrap.classList.remove("leg"); sel.textContent = ""; Object.values(btn).forEach(x => x.b.classList.remove("hot")); if (card) { card.remove(); card = null; } dock(); };
   const line = (a, c, col, lit) => { const l = document.createElementNS("http://www.w3.org/2000/svg","line"); [["x1",a.x],["y1",a.y],["x2",c.x],["y2",c.y]].forEach(([k2, v]) => l.setAttribute(k2, f0(v)));
     l.setAttribute("stroke", lit ? col : "#cfc8e6"); l.setAttribute("stroke-width", lit ? 3 : 2); if (!lit) l.setAttribute("stroke-dasharray","4 6"); sel.append(l); };
-  const pick = id => { const x = btn[id]; if (!x) return; clear(); if (k < 0.55) k = 0.75;   /* de loin : on s’approche, sinon rien n’est lisible */ wrap.classList.add("sel"); x.b.classList.add("hot");
+  let back = null, auto = null;   /* la vue d’avant la fiche, et celle que la fiche a posée */
+  const close = () => { const b0 = back, a0 = auto; back = auto = null; clear(); if (b0 && a0 && Math.abs(a0.tx - tx) < 1 && Math.abs(a0.ty - ty) < 1 && a0.k === k) { k = b0.k; tx = b0.tx; ty = b0.ty; apply(); keep(); } };   /* si tu n’as pas bougé la carte entre-temps */
+  const pick = (id, far) => { const x = btn[id]; if (!x) return; if (far) back = null; else if (!wrap.classList.contains("sel")) back = {k, tx, ty}; clear(); if (k < 0.55) k = 0.75;   /* de loin : on s’approche, sinon rien n’est lisible */ wrap.classList.add("sel"); x.b.classList.add("hot");
     (x.n.rel || []).forEach(r => { const y = btn[r]; if (y) { y.b.classList.add("hot"); line(y.n, x.n, x.n.col, y.n.done); } });
     (x.n.unl || []).forEach(r => { const y = btn[r]; if (y) { y.b.classList.add("hot"); line(x.n, y.n, y.n.col, false); } });
-    if (bar) { bar.remove(); bar = null; } card = o.card(x.n, pick, clear); card.classList.add("cstcard"); wrap.append(card);
+    if (bar) { bar.remove(); bar = null; } card = o.card(x.n, pick, close); card.classList.add("cstcard"); wrap.append(card);
     // l’étoile touchée vient au-dessus de la carte, sans changer le zoom
-    requestAnimationFrame(() => { const w = wrap.clientWidth || 360, h = wrap.clientHeight || 520, ch = card.offsetHeight || 200; tx = w / 2 - x.n.x * k; ty = (h - ch) / 2 + 40 - x.n.y * k; apply(); keep(); }); };
+    requestAnimationFrame(() => { const w = wrap.clientWidth || 360, h = wrap.clientHeight || 520, ch = card.offsetHeight || 200; tx = w / 2 - x.n.x * k; ty = (h - ch) / 2 + 40 - x.n.y * k; auto = {k, tx, ty}; apply(); keep(); }); };
   // toucher une épingle, c’est toucher son étoile
   if (edge) edge.onclick = e => { e.stopPropagation(); if (o.pick) wrap.pick(gp.id); else wrap.goTo(gp.x, gp.y); };
   if (o.pick) world.querySelectorAll(".cstpin[data-pick]").forEach(pn => { pn.onclick = e => { if (wrap.dataset.moved) return; e.stopPropagation(); pick(pn.dataset.pick); }; });
-  if (o.pick) { wrap.addEventListener("click", e => { if (!wrap.dataset.moved && wrap.classList.contains("sel") && !e.target.closest(".cstcard,.cstz,.csttop,.cstn")) clear(); }); dock(); wrap.pick = id => { if (k < 0.6) { const x = btn[id]; if (x) wrap.goTo(x.n.x, x.n.y, 0.8); } pick(id); }; }
+  if (o.pick) { wrap.addEventListener("click", e => { if (!wrap.dataset.moved && wrap.classList.contains("sel") && !e.target.closest(".cstcard,.cstz,.csttop,.cstn")) close(); }); dock(); wrap.pick = id => { if (k < 0.6) { const x = btn[id]; if (x) wrap.goTo(x.n.x, x.n.y, 0.8); } pick(id, true); }; }   /* venu de loin (bulle, épingle) : on reste sur place en fermant */
   // le panneau de bord : le total, et une jauge par secteur
   if (o.panel) { wrap.classList.add("pan"); const pn = el("div","cstp"), hd = el("div","cstph"); if (!o.panel.rows.some(r => r.go)) pn.setAttribute("aria-hidden","true"); hd.append(el("b",null, o.panel.head), el("span",null, o.panel.sub)); pn.append(hd);
     o.panel.rows.forEach(r => { const x = el(r.go ? "button" : "div","cstpr"), bar = el("i"); if (r.go) { x.onclick = e => { e.stopPropagation(); r.go(); }; x.setAttribute("aria-label", r.title); } x.style.setProperty("--c", r.col); bar.style.setProperty("--p", r.p); x.title = r.title || r.name; x.append(el("span",null, r.name), bar); pn.append(x); });
@@ -198,7 +200,7 @@ const figState = id => st(id).done ? "done" : eqSkip(id) ? "skip" : reqDone(id) 
 const skyLegend = (title, sub, items, foot, read) => close => { const c = el("div"), hd = el("div","cstch0"), x = el("button","cstx","×"); x.setAttribute("aria-label","Fermer");
   x.onclick = e => { e.stopPropagation(); read(); close(); }; hd.append(el("b",null,title), el("span",null,sub), x); c.append(hd);
   const L = el("div","cstleg"); items.forEach(([k, t]) => { const r = el("div"); r.append(el("i","lg-" + k), el("span",null,t)); L.append(r); }); c.append(L, el("p","cstlegp", foot)); return c; };
-function figSky(nextId){
+function figSky(nextId, verifId){
   const Y = skyLayout(), {pos, line, W, H} = Y, colOf = id => SKY_COL[line[id] ? line[id].sid : "trunk"] || "#ddd", stOf = {}, unl = {};
   const sameName = id => Object.values(MS).filter(x => x.name === MS[id].name).length > 1;   /* deux figures de même nom : chacune dit sa cible */
   Object.keys(pos).forEach(id => { stOf[id] = figState(id); (MS[id].req || []).forEach(r => (unl[r] || (unl[r] = [])).push(id)); });
@@ -251,7 +253,7 @@ function figSky(nextId){
     if (op.length) { const r = el("div","cstrow"); r.append(el("span",null,"Elle ouvre")); op.slice(0, 4).forEach(m => r.append(chip(m, go))); c.append(r); }
     const f = el("button","btn","Voir la fiche"); f.onclick = e => { e.stopPropagation(); quick(id); }; c.append(f); return c; };
   // en bas, quand rien n’est touché : ta prochaine figure, à un geste
-  const bar = go => { if (!nextId) return null; const b = el("button"); b.append(el("span",null,"Prochaine"), el("b",null, MS[nextId].name)); b.onclick = e => { e.stopPropagation(); wrap.pick(nextId); }; return b; };
+  const bar = go => { const tg = verifId && pos[verifId] ? verifId : nextId; if (!tg) return null; const b = el("button"); b.append(el("span",null, tg === verifId ? "À vérifier aujourd’hui" : "Prochaine"), el("b",null, MS[tg].name)); b.onclick = e => { e.stopPropagation(); wrap.pick(tg); }; return b; };   /* séance de vérification : la bulle dit ce que tu fais vraiment aujourd’hui */
   const ids = sid => SKY_LINES.find(x => x[0] === sid)[2].flatMap(l => l[1]), row = (name, sid) => { const xs = ids(sid), d = xs.filter(id => st(id).done).length, g = Y.groups[sid]; return {name, col:SKY_COL[sid], p:d / xs.length, title:name + " : " + d + "/" + xs.length, go:g ? () => wrap.box(g.cx - g.half, g.top, g.cx + g.half, g.by) : null}; };   // toucher une jauge : on survole son massif
   const all = Object.keys(pos), wrap = skyMap({key:"fs", W, H, nebs, paths, dots, tags, nodes, pick:true, card, bar, kMin:0.12, far:0.42, close:1.05, k0:0.8,
     center:{big:"Départ", small:"", x:Y.toi[0], y:Y.toi[1]},

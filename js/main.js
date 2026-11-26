@@ -28,7 +28,8 @@ $("musOn").checked = musOn(); $("musOn").onchange = e => { S.muscu = e.target.ch
   $("eqBlocks").checked = !!E().blocks; $("eqBench").checked = !!E().bench;
   $("eqBlocks").onchange = e => { E().blocks = e.target.checked; redo(); }; $("eqBench").onchange = e => { E().bench = e.target.checked; redo(); };
   $("eqBand").onchange = e => { E().band = e.target.checked; redo(); }; $("eqPara").onchange = e => { E().para = e.target.checked; redo(); };
-  $("eqKg").onchange = e => { E().kg = +e.target.value; redo(); }; }
+  $("eqKg").onchange = e => { E().kg = +e.target.value; redo(); };
+  $("eqDb").value = String(E().db || 0); $("eqDb").onchange = e => { E().db = +e.target.value; redo(); }; }
 $("exp").onclick = () => { let pr = null; try { pr = JSON.parse(localStorage.getItem("hs-fastway-progs")); } catch(e){} $("io").value = JSON.stringify(pr ? Object.assign({}, S, {_progs:pr}) : S); $("io").select(); if (navigator.clipboard) navigator.clipboard.writeText($("io").value).catch(()=>{}); };
 $("imp").onclick = () => {
   try { const d = JSON.parse($("io").value); if (!d || !d.ms || typeof d.ms !== "object" || Array.isArray(d.ms) || !Array.isArray(d.log)) throw 0;
