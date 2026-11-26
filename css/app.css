@@ -1005,3 +1005,13 @@ label.vid input[type=checkbox]{width:24px;height:24px}
 .cstpin[data-pick]::before{content:"";position:absolute;inset:-12px}
 [data-sober] .tiles .tile:first-child{display:none}   /* mode calme : pas de compteur de jours */
 .gloss{margin:4px 0 8px;font-size:13px}
+.cstedge{position:absolute;transform:translateX(-50%);min-height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--n2);color:var(--ntx);font:800 13px/1 var(--disp);box-shadow:inset 0 0 0 2px var(--acc),0 0 14px color-mix(in srgb,var(--acc) 50%,transparent);white-space:nowrap}
+.cstedge::before{content:"";position:absolute;inset:-6px}
+.cstedge[hidden]{display:none}
+dialog>#toast{top:auto;bottom:16px;transform:translate(-50%,140%)}dialog>#toast.on{transform:translate(-50%,0)}   /* dans une fenêtre, le message passe en bas : il ne couvre plus le titre */
+.cstz button.new{animation:cstq 1.6s ease-in-out infinite}
+@keyframes cstq{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--acc) 45%,transparent)}}
+@media (prefers-reduced-motion:reduce){.cstz button.new{animation:none;box-shadow:0 0 0 3px var(--acc)}}
+#sdSkip{margin-top:8px}
+.cstn i.hid{visibility:hidden}
+.trow.skp{opacity:.55}

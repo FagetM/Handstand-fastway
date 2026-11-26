@@ -2,7 +2,7 @@
 // Sept repères d’amplitude, notés par paliers (pas de règle à sortir : on choisit la phrase qui décrit la position).
 // Ils ne prennent jamais la place d’une figure : 5 min actives en fin de séance, et les jours de récup deviennent « Souplesse douce ».
 const ROM = [
-  {id:"pike", name:"Pliage en pike", yoga:"Paścimottānāsana", how:"Assis jambes serrées et tendues, genoux verrouillés, dos long : penche-toi depuis les hanches.",
+  {id:"pike", name:"Pliage en pike", yoga:"Paścimottānāsana", how:"Assis jambes serrées et tendues, dos long : penche-toi depuis les hanches, sans forcer dans les genoux.",
     lv:["Mains aux tibias","Mains aux chevilles","Paumes à plat à côté des pieds","Avant-bras au sol","Poitrine sur les cuisses"], act:"pikeAct", pas:["pliage"], an:"z_pliage", for:["press","manna"]},
   {id:"pancake", name:"Écart penché", yoga:"Upaviṣṭha Koṇāsana", how:"Assis jambes écartées au plus large, genoux vers le plafond, dos plat : penche-toi vers l’avant.",
     lv:["Mains devant les genoux","Mains à 30 cm devant le bassin","Avant-bras au sol","Coudes au sol, loin devant","Poitrine au sol"], act:"ecartAct", pas:["pancake"], an:"z_pancake", for:["press","planche","onearm"]},
@@ -10,12 +10,12 @@ const ROM = [
     lv:["Bassin à plus de 30 cm du sol","Bassin à 30 cm","Bassin à 15 cm","Presque au sol","Au sol"], act:"cavalier", pas:["ecartF"], an:"z_midsplit", split:true, for:["press","planche"]},
   {id:"front", name:"Grand écart antéro-postérieur", yoga:"Hanumanāsana", how:"Bassin de face, genou arrière posé, un bloc sous la cuisse avant : descends des deux côtés.", sides:true,
     lv:["Bassin à plus de 30 cm du sol","Bassin à 30 cm","Bassin à 15 cm","Presque au sol","Au sol"], act:"jambesMur", pas:["demiEcart","fente","ecartAP"], an:"z_frontsplit", split:true, for:[]},
-  {id:"epaules", name:"Épaules au-dessus de la tête", yoga:"Uttāna Śiśosana", how:"Allongé sur le dos, genoux pliés, bas du dos et côtes plaqués : monte les bras tendus au-dessus de la tête.",
-    lv:["Poignets à 20 cm du sol","Poignets à 10 cm","Poignets au sol, côtes basses"], act:"epAct", pas:["epaules"], an:"z_murEp", for:["onearm","b1","b2","inter","ultime"]},
+  {id:"epaules", name:"Épaules au-dessus de la tête", yoga:"Uttāna Śiśosana", how:"Dos au mur, talons à 10 cm, bas du dos et côtes plaqués : monte les bras tendus au-dessus de la tête, vers le mur.",
+    lv:["Poignets à 20 cm du mur","Poignets à 10 cm","Poignets au mur, côtes basses"], act:"epAct", pas:["epaules"], an:"z_murEp", for:["onearm","b1","b2","inter","ultime"]},
   {id:"pont", name:"Pont", yoga:"Ūrdhva Dhanurāsana", how:"Pont sur les mains, bras tendus, épaules au-dessus des poignets : rapproche les mains des talons.",
     lv:["Pont bras pliés","Pont bras tendus","Mains à 40 cm des talons","Mains à 20 cm","Mains aux talons"], act:"epAct", pas:["pont"], an:"z_bridge", back:true, hands:true, sh:true, for:["ultime"]},
-  {id:"ext", name:"Épaules en extension", yoga:"Pūrvottānāsana", how:"Debout, mains jointes dans le dos, bras tendus : penche-toi en avant et laisse les mains monter vers le plafond.",
-    lv:["Mains au bas du dos","Bras à 45° derrière toi","Bras à l’horizontale derrière toi","Bras à la verticale, buste penché"], act:"extEp", pas:["extEp"], an:"dr_extEp", hands:true, sh:true, for:["manna"]},
+  {id:"ext", name:"Épaules en extension", yoga:"Pūrvottānāsana", how:"Assis jambes tendues, mains au sol derrière toi, doigts vers l’arrière, bras tendus : recule les mains aussi loin que possible, poitrine ouverte, sans plier les coudes.",
+    lv:["Mains juste derrière le bassin","Mains à 20 cm derrière","Mains à 40 cm derrière","Mains à 60 cm, poitrine haute"], act:"extEp", pas:["extEp"], an:"dr_extEp", hands:true, sh:true, for:["manna"]},
   {id:"poignets", name:"Poignets en extension", yoga:"", how:"À genoux, paumes à plat, doigts vers l’avant, bras tendus : avance les épaules au-delà des mains sans décoller les paumes.",
     lv:["Épaules au-dessus des mains","Épaules 5 cm devant","Épaules 10 cm devant","Épaules 15 cm devant"], act:"poignetsAct", pas:["poignetsExt"], an:"z_poigF", hands:true, for:["planche","onearm","low"]},
 ];

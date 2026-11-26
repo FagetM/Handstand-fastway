@@ -61,7 +61,7 @@
   </section>
 
   <section id="v-me" class="view">
-    <header class="vhead"><h2>Profil</h2><p class="mut">Ton niveau, tes records, ta souplesse, tes réglages.</p></header>
+    <header class="vhead"><h2>Profil</h2><p class="mut" id="meSub">Ton niveau, tes records, ta souplesse, tes réglages.</p></header>
     <div class="goal">
       <div id="av3d" hidden><button class="wbtn" id="fitOpen">Vestiaire</button></div>
       <div class="hero">
@@ -225,7 +225,7 @@
 <dialog id="fbDlg" tabindex="-1">
   <div class="lab">Séance terminée</div>
   <h2 style="margin:6px 0 4px">Comment tu te sens ?</h2>
-  <p class="mut" style="margin:0 0 14px">Il règle la prochaine.</p>
+  <p class="mut" style="margin:0 0 14px">Ta réponse règle la prochaine séance.</p>
   <input type="hidden" id="fbIds">
   <div class="fbg">
     <button data-k="easy"><b>Léger</b><span>↑</span></button>
@@ -300,6 +300,7 @@
   <div id="sdNote" hidden><div class="mut">Ou note ta tenue toi-même, sans le chrono :</div><div class="srcs" id="sdNoteQ"></div></div>
   <div id="sdRes" hidden></div>
   <button class="btn line" id="sdNo" hidden>Pas encore</button>
+  <button class="lnk" id="sdSkip" hidden>Passer cet exercice pour aujourd’hui</button>
   <div class="mut" id="sdMic" hidden></div>
   <button class="painbtn" id="sdPain"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v10M12 17v.5"/><circle cx="12" cy="12" r="10"/></svg>Ça fait mal : arrêter</button>
 </dialog>

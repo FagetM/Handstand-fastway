@@ -137,7 +137,7 @@ function render(){
     const gifts = nbs.flatMap(b => badgeReward(b.id)).concat(up ? WARD.flatMap(w => w.items.filter(it => typeof it[2] === "number" && it[2] > seen.lvl && it[2] <= Z.lvl).map(it => it[1])) : []);
     const nbsT = nbs.filter(b => !(/^sec_/.test(b.id) && CHESTS[b.id.slice(4)]));   // l’étage terminé se fête une seule fois : au coffre, badge compris
     const parts = []; if (nbsT.length) parts.push((nbsT.length > 1 ? "Badges : " : "Badge : ") + nbsT.map(b => b.name).join(", ")); if (up) parts.push("Niveau " + Z.lvl + ", " + Z.rank);
-    if (parts.length && !(S.ex && S.ex.sober)) { (($("sd") && $("sd").open) ? (m => { window._lateToast = m; }) : toast)(parts.join(". ") + (gifts.length ? ". Vestiaire : +" + gifts.length : "")); if (gifts.length) { S.newFit = true; } if (A3) A3.celebrate(); } }
+    if (parts.length && !(S.ex && S.ex.sober) && !(S.pain && Date.now() - S.pain < 3600e3)) {   /* ni badge ni niveau annoncés juste après une douleur */ (($("sd") && $("sd").open) ? (m => { window._lateToast = m; }) : toast)(parts.join(". ") + (gifts.length ? ". Vestiaire : +" + gifts.length : "")); if (gifts.length) { S.newFit = true; } if (A3) A3.celebrate(); } }
   { const op = Object.keys(CHESTS).filter(sid=>SEC[sid] && chestOpen(SEC[sid])), had = S.chests;
     if (had) { const nw = op.find(sid=>!had.includes(sid)); if (nw) { S.newFit = true; S.chestQ = nw; } }
     const all = [...new Set((had || []).concat(op))]; if (!had || had.length !== all.length) { S.chests = all; save(); } }   // un coffre ouvert le reste
@@ -192,18 +192,21 @@ function render(){
         const u = s => b.kind === "hold" ? one(s) : one(s).replace("× ", "") + " rép.", ess = n => n + (n > 1 ? " essais" : " essai");
         const dose = mx.length && !work.length ? ess(mx.length) + " calmes" : mx.length ? work.length + " × " + u(work[0]) + " + " + ess(mx.length) + " à " + u(mx[0]) : b.sets.length > 1 ? (s0.lab ? b.sets.length + " " + s0.lab + (b.sets.length > 1 ? "s" : "") : b.sets.length + " × " + (fixed(s0) ? fixTxt(b, s0, day.scale) : u(s0))) : fixed(s0) ? fixTxt(b, s0, day.scale) : u(s0);
         g.append(el("div","tn2", b.name), el("div","td", dose + (b.ms && !b.confirm && canValToday(b.ms) ? ", validation possible aujourd’hui" : "")));
-        const dots = el("div","dots"); if (dn) b.sets.forEach((s,si)=>{ const v = vals[bi + "-" + si]; dots.append(el("i", (v != null ? (b.kind === "hold" && s.goal && v < s.goal * 0.95 ? "half" : "ok") : "") + (s.max ? " t" : ""))); }); g.append(dots);
+        const dots = el("div","dots"); if (dn) b.sets.forEach((s,si)=>{ const v = vals[bi + "-" + si]; dots.append(el("i", (v === -1 ? "" : v != null ? (b.kind === "hold" && s.goal && v < s.goal * 0.95 ? "half" : "ok") : "") + (s.max ? " t" : ""))); }); g.append(dots);
         b.sets.forEach(s=>{ secs += (s.rest || 20) + (s.goal && b.kind === "hold" ? s.goal : s.dur ? sDur(s, day.scale) * (s.sides ? 2 : 1) : 25); });
-        r.append(art, g); if (done >= b.sets.length) r.classList.add("ok"); list.append(r); });
-      { const nx = list.querySelector(".trow:not(.ok)"); if (nx) nx.classList.add("cur"); }   // l’exercice qui vient pulse, comme ta prochaine étoile
+        const skp = vals[bi + "-0"] === -1; if (skp) g.querySelector(".td").textContent = "Passé aujourd’hui";
+        r.append(art, g); if (skp) r.classList.add("skp"); else if (done >= b.sets.length) r.classList.add("ok"); list.append(r); });
+      { const nx = list.querySelector(".trow:not(.ok):not(.skp)"); if (nx) nx.classList.add("cur"); }   // l’exercice qui vient pulse, comme ta prochaine étoile
       nc.append(list);
       // gilet lesté : s’il n’est pas là aujourd’hui, un toucher et les exercices lestés passent en version lente sans charge
       if ((S.equip || {}).kg && (noVest() || day.blocks.some(b => b.dk && DRILLS[b.dk].eq === "kg"))) { const v = el("button","vest" + (noVest() ? " off" : "")); v.setAttribute("aria-pressed", noVest());
         v.append(el("b",null, noVest() ? "Sans gilet aujourd’hui" : "Gilet lesté prévu"), el("span",null, noVest() ? "Dips et pompes en version lente. Touche si tu l’as finalement." : "Pas de gilet sous la main ? Touche pour la version sans charge."));
         v.onclick = () => setNoVest(!noVest()); nc.append(v); }
-      const bt = el("button","btn big" + (dn >= tot ? " done" : ""), dn >= tot ? "Séance faite. Voir mon parcours" : dn ? "Reprendre (" + dn + " / " + tot + ")" : "Démarrer" + " (" + Math.max(5, Math.round(estSecs(day.blocks) / 60)) + " min)"); 
-      bt.onclick = () => { if (dn >= tot) { showTab("path"); return; } startGuided(); }; nc.append(bt);
-      if (dn && dn < tot) { const fin = el("button","lnk","Terminer la séance ici"); fin.onclick = () => { selDay = todayIdx(); endSession(); }; nc.append(fin); }   // finir plus tôt : le ressenti est demandé, la séance compte
+      const stopped = S.endDay === dayKey(nowS()) && dn > 0 && dn < tot;   /* arrêtée en route, ressenti donné : elle est finie pour aujourd’hui */
+      const bt = el("button","btn big" + (dn >= tot || stopped ? " done" : ""), dn >= tot ? "Séance faite. Voir mon parcours" : stopped ? "Séance terminée. Voir mon parcours" : dn ? "Reprendre (" + dn + " / " + tot + ")" : "Démarrer" + " (" + Math.max(5, Math.round(estSecs(day.blocks) / 60)) + " min)"); 
+      bt.onclick = () => { if (dn >= tot || stopped) { showTab("path"); return; } startGuided(); }; nc.append(bt);
+      if (stopped) { nc.append(el("div","tmeta","Arrêtée après " + dn + " séries sur " + tot + ". C’est compté.")); const re = el("button","lnk","Reprendre quand même"); re.onclick = () => startGuided(); nc.append(re); }
+      else if (dn && dn < tot) { const fin = el("button","lnk","Terminer la séance ici"); fin.onclick = () => { selDay = todayIdx(); endSession(); }; nc.append(fin); }   // finir plus tôt : le ressenti est demandé, la séance compte
       if (dn >= tot && P.builtin) { const sw = softWeek() < 2, z = el("button","zenhint"); z.append(el("b",null, sw ? "Souplesse douce, 20 min" : "Récup active, 8 min"), el("span",null, sw ? softWeek() + " sur 2 cette semaine" : "Mobilité après l’effort")); z.onclick = () => openZen(sw ? "souple" : "recup"); nc.append(z); }
       if (dn >= tot) nc.append(el("div","tmeta", daySummary()));
       // effacer le dernier enregistrement du jour (une erreur de saisie, une série notée deux fois)

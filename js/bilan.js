@@ -45,7 +45,7 @@ function plHs(){ const box = $("plBody"); box.textContent = ""; const art = el("
 // ta souplesse : trois repères, une touche chacun ; elle guide les étirements et compte pour la montée en force (facultatif)
 function plRom(k){ k = k || 0; const ids = ["pike","pancake","epaules"].filter(id => ROMI[id]), box = $("plBody"); if (k >= ids.length) return plStep(); const r = ROMI[ids[k]]; box.textContent = "";
   const art = el("div","plart"); art.append(romSp(r, 130));
-  box.append(el("div","lab","Ta souplesse, " + (k + 1) + " sur " + ids.length), el("h2",null, r.name), art, el("p","mut", r.how));
+  box.append(el("div","lab","Ta souplesse, " + (k + 1) + " sur " + ids.length), el("h2",null, r.name), r.yoga ? el("div","mut", r.yoga) : "", art, el("p","mut", r.how));
   const row = el("div","chips romch"); r.lv.forEach((t, v) => { const b = el("button","chip", t); b.onclick = () => { const R = S.rom || (S.rom = {}); (R[r.id] || (R[r.id] = [])).push({t:Date.now(), v}); save(); plRom(k + 1); }; row.append(b); });
   const skip = el("button","lnk", k ? "Passer celui-ci" : "Passer la souplesse"); skip.onclick = () => k ? plRom(k + 1) : plStep();
   box.append(el("div","mut","Où arrives-tu, sans forcer ?"), row, skip); $("plDlg").scrollTop = 0; }
@@ -66,7 +66,7 @@ function plStep(){
   if (!S.plAdv && plN > 0 && (st("in_str60").done || st("b1_free5").done) && goalOf().ms.some(x => !st(x).done && /^(pl_|pr_|oa_)/.test(x))) { S.plAdv = 1; return plAdv(); }
   if (!id && !S.plRom && typeof ROM !== "undefined") { S.plRom = 1; return plRom(); }   // la souplesse fait partie du bilan, en une page
   if (!id) { S.placed = true; save(); render();
-    const nx = goalOf().ms.find(x=>!st(x).done && !msLocked(MS[x]) && !eqSkip(x)), gw = planWk(plan(), [goalTop()]);
+    const way = new Set([...reqsOf(goalTop()), goalTop()]), opn = goalOf().ms.filter(x=>!st(x).done && !msLocked(MS[x]) && !eqSkip(x)), first = (() => { try { const b = builtinBlocks().find(x => x.ms && !x.confirm); return b && b.ms; } catch (e) { return null; } })(), nx = first || opn.find(x => way.has(x) && !SAFE.has(x)) || opn[0], gw = planWk(plan(), [goalTop()]);   // la première marche vers ton but, pas la roue de sécurité
     box.append(el("div","lab","Bilan fini"), el("h2",null, nx ? "On commence par : " + MS[nx].name : "Tout est validé"));
     if (gw) box.append(el("p","mut","Ton but, " + goalShort().toLowerCase() + " : " + rangeTxt(gw) + ", à ce rythme."));
     if ((S.confirm || []).length) box.append(el("p","mut","Ce que tu as déclaré sera vérifié en séance."));

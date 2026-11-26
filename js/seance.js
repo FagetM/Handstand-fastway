@@ -23,7 +23,7 @@ function builtin(){
   return window._bb || (window._bb = builtinOf(builtinBlocks()));
 }
 const builtinOf = blocks => { const day = {type:"train", blocks};
-  return {id:"equilibre", name:"Ma séance", builtin:true, steps:[{name:"Prochains jalons de la quête", info:"Tes prochains jalons accessibles, dosés selon le temps choisi et tes dernières séances.", days:Object.fromEntries(DAYK.map(k=>[k, day]))}]}; };
+  return {id:"equilibre", name:"Ma séance", builtin:true, steps:[{name:"Tes prochaines étapes", info:"Tes prochaines figures accessibles, dosés selon le temps choisi et tes dernières séances.", days:Object.fromEntries(DAYK.map(k=>[k, day]))}]}; };
 // jours où une figure de force a été travaillée (planche, montées, pompes, dips)
 // dernier jour où une figure a été travaillée (0 si jamais)
 function lastWorked(id){ for (let i = S.log.length - 1; i >= 0; i--) if (idOfLog(S.log[i], true) === id) return S.log[i].t; return 0; }
@@ -359,6 +359,12 @@ function renderSess(){
   const day = pDay(selDay), vals = wkGet(selDay);
   const dh = el("div","blk"); dh.style.borderTop = "0"; dh.style.paddingTop = "4px";
   dh.append(el("h2",null,DAYN[selDay] + (selDay === todayIdx() ? ", aujourd’hui" : "")));
+  if (P.builtin && selDay !== todayIdx() && !Object.keys(vals).length) { // les autres jours se composent le jour même : on montre le rythme de la semaine, pas une copie d’aujourd’hui
+    const open = goalOf().ms.filter(id => !st(id).done && !msLocked(MS[id]) && !eqSkip(id)), lab = id => /^oa_/.test(id) ? "Un bras" : /^pl_/.test(id) ? "Planche" : famF(id) === "mn" ? "Manna" : /^pr_/.test(id) ? "Montées et équerres" : /^ul_/.test(id) ? "Combo" : /^fd_/.test(id) ? "Bases (force, gainage)" : "Équilibre", seen = {};
+    open.forEach(id => { const l = lab(id); if (!(l in seen)) seen[l] = planFor(MS[id]).days; });
+    dh.append(el("p","mut","Cette séance se composera ce jour-là, selon ce que tu auras fait avant et ta forme du moment."), el("div","lab","Ton rythme de la semaine"));
+    Object.entries(seen).forEach(([l, d]) => { const r = el("div","cyrec"); r.append(el("span",null,l), el("b",null, d ? (d > 1 ? d + " séances" : "1 séance") : "selon la forme")); dh.append(r); });
+    box.append(dh); return; }
   const info = !day.blocks.length ? (day.type === "rest" && !P.routines ? "Récupération active : mobilité, étirements, marche. Pas de travail de force." : day.type === "rest" ? "Jour de repos dans ce programme." : "Rien de prévu ce jour-là dans ce programme.")
     : day.circuit ? day.name + ". Circuit : " + day.circuit.rounds + " tours, les exercices s’enchaînent, repos " + restTxt(day.circuit) + " entre les tours."
     : day.routine ? day.name + (day.scale < 1 ? ", durées réduites cette semaine" : "") + ". Touche un exercice pour le lancer ; la suite s’enchaîne toute seule." + (day.equip ? " Matériel : " + day.equip : "")
@@ -387,10 +393,10 @@ function renderSess(){
     b.sets.forEach((s,si)=>{
       const v = vals[bi + "-" + si], tg = pTarget(b,s);
       const x = el("button","set" + (v != null ? " dn" : ""));
-      if (fx && !one) { x.setAttribute("aria-label", b.name + ", " + (si+1) + " sur " + b.sets.length); x.append(el("span","p", (si+1) + "/" + b.sets.length), el("span","v", v != null ? "fait" : s.lab ? s.lab : s.dur != null ? sDur(s, day.scale) + " s" : "× " + s.reps)); }
-      else if (fx) { x.setAttribute("aria-label", b.name); x.append(el("span","v", v != null ? (s.lab ? "Fait" : "Fait, " + fixTxt(b,s,day.scale)) : fixTxt(b,s,day.scale))); }
+      if (fx && !one) { x.setAttribute("aria-label", b.name + ", " + (si+1) + " sur " + b.sets.length); x.append(el("span","p", (si+1) + "/" + b.sets.length), el("span","v", v === -1 ? "passé" : v != null ? "fait" : s.lab ? s.lab : s.dur != null ? sDur(s, day.scale) + " s" : "× " + s.reps)); }
+      else if (fx) { x.setAttribute("aria-label", b.name); x.append(el("span","v", v === -1 ? "Passé" : v != null ? (s.lab ? "Fait" : "Fait, " + fixTxt(b,s,day.scale)) : fixTxt(b,s,day.scale))); }
       else { x.setAttribute("aria-label","Série " + (si+1) + " sur " + b.sets.length);
-        x.append(el("span","p", (si+1) + "/" + b.sets.length + (s.pct ? ", " + s.pct + " %" : "")), el("span","v", v != null ? num(v) + unit(b) : tg ? tg + unit(b) : "max")); }
+        x.append(el("span","p", (si+1) + "/" + b.sets.length + (s.pct ? ", " + s.pct + " %" : "")), el("span","v", v === -1 ? "passé" : v != null ? num(v) + unit(b) : tg ? tg + unit(b) : "max")); }
       x.onclick = () => openSet(bi, si);
       row.append(x);
     });
@@ -443,7 +449,7 @@ function endSession(){
 function feedback(kind){ if (window._lateToast) { const lt = window._lateToast; window._lateToast = null; setTimeout(() => toast(lt), 2600); }   // les badges gagnés pendant la séance
   const ad = S.adapt || (S.adapt = {}), ids = $("fbIds").value.split(",").filter(Boolean), mult = {easy:1.04, ok:1, hard:0.9, pain:1}[kind];   // la hausse vient surtout des séries réussies ; « facile » ajoute un petit cran, « dur » freine
   ids.forEach(id=>{ ad[id] = Math.round(Math.max(0.6, Math.min(1.35, (ad[id] || 1) * mult)) * 100) / 100; });
-  (S.fb || (S.fb = [])).push({t:Date.now(), k:kind}); if (S.fb.length > 200) S.fb = S.fb.slice(-200);
+  (S.fb || (S.fb = [])).push({t:Date.now(), k:kind}); if (kind !== "pain") S.endDay = dayKey(nowS());   /* la séance du jour est close, même arrêtée en route */ if (S.fb.length > 200) S.fb = S.fb.slice(-200);
   if (kind === "pain") { const z = S.painZone || "autre", L = painLog(); S.pain = Date.now();
     // une même douleur signalée deux fois dans la journée (bouton « Ça fait mal », puis le ressenti de fin) ne compte qu’une fois
     if (!L.some(p => p.zone === z && S.pain - p.t < 6 * 3600e3)) { L.push({t:S.pain, zone:z}); if (S.painLog.length > 50) S.painLog.shift(); }
@@ -458,7 +464,7 @@ function feedback(kind){ if (window._lateToast) { const lt = window._lateToast; 
 function freezeDay(){ if (P && P.builtin && !(S.bday && S.bday.d === dayKey(nowS()))) { S.bday = {d:dayKey(nowS()), blocks:builtinBlocks()}; save(); pickP(); } }
 let sessVal = null;   // figure validée pendant la séance : fêtée à la fin, sur le parcours
 let sessPR = null;   // record battu pendant la séance, annoncé à la fin
-function startGuided(){ sessVal = null; sessPR = null; sessRes = {}; sessT = 0; selDay = todayIdx(); sessT = Date.now(); voiceUnlock();
+function startGuided(){ delete S.endDay; sessVal = null; sessPR = null; sessRes = {}; sessT = 0; selDay = todayIdx(); sessT = Date.now(); voiceUnlock();
   freezeDay(); const nx = nextSet(); if (!nx) return; AUTO = true; openSet(nx[0], nx[1]); }
 // dernière série finie : on ferme et, en séance guidée, on demande le ressenti (il règle la charge suivante)
 function closeEnd(){ const was = AUTO; $("sd").close(); if (was) endSession(); }
@@ -481,7 +487,7 @@ function nextSet(){
   return null;
 }
 function openSet(bi, si){ { const rb = $("sdRes"); if (rb) rb.hidden = true; }
-  sdStop(); if (selDay === todayIdx()) freezeDay(); $("sdNo").hidden = true; $("sdRedo").hidden = true; $("sdUndo").hidden = true; { const ub = ukGet("blk"); $("sdUndoB").hidden = !(ub && ub.bi === bi && ub.p === P.id + "|" + dayKey(nowS())); } oopsSync(); $("sdNote").hidden = true;
+  sdStop(); if (selDay === todayIdx()) freezeDay(); $("sdNo").hidden = true; $("sdRedo").hidden = true; $("sdUndo").hidden = true; { const ub = ukGet("blk"); $("sdUndoB").hidden = !(ub && ub.bi === bi && ub.p === P.id + "|" + dayKey(nowS())); } oopsSync(); $("sdNote").hidden = true; $("sdSkip").hidden = !(P.builtin && selDay === todayIdx() && S.bday && S.bday.blocks[bi] && !S.bday.blocks[bi].confirm && !["miseEnRoute","poignets"].includes(S.bday.blocks[bi].dk));   /* jamais sur l’échauffement, les poignets, ni une vérification */
   const day = pDay(selDay), b = day.blocks[bi], s = b.sets[si], fx = fixed(s), tg = fx ? 0 : pTarget(b, s);
   sd = {bi, si, b, s, tg, fx, day, mode:"idle", side:1};
   { const seen = S.seenHow || (S.seenHow = {}), key = b.ms || b.dk || b.name, first = !seen[key] && !(b.ms && lastWorked(b.ms)); seen[key] = 1; $("sdT").textContent = b.name; howShort(b.how || "", first); }
@@ -540,7 +546,11 @@ function storeSet(v){
 }
 // essai d’une figure « réussi / pas réussi » (roue, montée…) : 3 réussites le même jour = une séance validée
 function chkTry(ok){ const id = sd.b.ms; if (ok && id) { pushUndo2(sd.b.name + ", réussi", {bi:sd.bi, si:sd.si}); chkHit(id); } }
-$("sdNo").onclick = () => { if (sd && sd.fx && sd.s.lab === "essai") saveFixed(0); };   // « pas encore » : l’essai compte, sans réussite
+$("sdNo").onclick = () => { if (sd && sd.fx && sd.s.lab === "essai") saveFixed(0); };
+// passer un exercice : ce qui est fait reste, le reste du bloc disparaît pour aujourd’hui (jamais pour une vérification du bilan)
+$("sdSkip").onclick = () => { if (!sd || !S.bday || !S.bday.blocks[sd.bi]) return; const bi = sd.bi, blk = S.bday.blocks[bi], vals = wkGet(selDay), done = blk.sets.filter((_, i) => vals[bi + "-" + i] != null).length; sdStop();
+  if (done) blk.sets = blk.sets.slice(0, done); else { blk.sets = blk.sets.slice(0, 1); const k = wkKey(selDay); (pg().wk[k] || (pg().wk[k] = {}))[bi + "-0"] = -1; }   // -1 : passé, ni réussi ni raté
+  save(); toast("Passé pour aujourd’hui. Il reviendra."); const nx = nextSet(); if (nx) openSet(nx[0], nx[1]); else closeEnd(); };   // « pas encore » : l’essai compte, sans réussite
 function saveFixed(v){
   const {b, s, day, si} = sd; sdStop();
   const val = v != null ? v : s.dur != null ? sDur(s, day.scale) : s.reps; storeSet(val);
@@ -565,7 +575,7 @@ function resAsk(){ const box = $("sdRes"); if (!box) return; box.textContent = "
   box.append(el("div","mut", l.ty === "hold" || (MS[l.m] && MS[l.m].type === "hold") ? "Tu aurais pu tenir encore ?" : "Tu aurais pu en faire encore ?"), chipRow(l.ty === "hold" || (MS[l.m] && MS[l.m].type === "hold") ? [[0,"Non, c’était tout"],[1,"Quelques secondes"],[2,"Bien plus"]] : [[0,"Non, c’était tout"],[1,"1 ou 2"],[2,"Bien plus"]], k => l.rir === k, k => { l.rir = k; save(); })); box.hidden = false; }
 function startRest(r, nx, title){
   let end = Date.now() + r.rest*1000, done = false; const ck = $("sdClock");
-  sd.mode = "rest"; sd.next = nx; $("sdNo").hidden = true; $("sdRedo").hidden = true; $("sdNote").hidden = true; $("sdUndo").hidden = !undoList().length; { const ub = ukGet("blk"); $("sdUndoB").hidden = !(ub && ub.bi === sd.bi); } oopsSync();
+  sd.mode = "rest"; sd.next = nx; $("sdNo").hidden = true; $("sdSkip").hidden = true; $("sdRedo").hidden = true; $("sdNote").hidden = true; $("sdUndo").hidden = !undoList().length; { const ub = ukGet("blk"); $("sdUndoB").hidden = !(ub && ub.bi === sd.bi); } oopsSync();
   ck.style.display = ""; ck.className = "clock count"; $("sdReps").style.display = "none";
   $("sdS").textContent = title + ", repos " + restTxt(r); $("sdT").textContent = "Repos"; $("sdHow").textContent = ""; $("sdVid").textContent = "";
   $("sdGo").style.display = ""; $("sdGo").textContent = nx ? "Passer le repos" : "Terminer la séance"; $("sdGo").disabled = true; setTimeout(() => { $("sdGo").disabled = false; }, 600);   /* un double appui sur « Enregistrer » ne saute pas le repos */

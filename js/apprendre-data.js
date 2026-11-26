@@ -224,9 +224,10 @@ const LEARN = [
   {id:"force", name:"Force et planche", sub:"Comprendre ce que tu entraînes", ic:"hs", units:[
    {name:"Ce qui porte la planche", lessons:[
     {id:"f1", name:"Bras tendus, bras pliés", steps:[
+     ["c","D’abord, le mot","Ici, la planche est celle des gymnastes : le corps à l’horizontale, tenu sur les mains, pieds décollés du sol. Rien à voir avec la planche du yoga, où les pieds restent posés."],
      ["c","Deux forces différentes","Bras pliés (pompes, dips), ce sont surtout les muscles qui travaillent. Bras tendus (planche, appui penché), le coude verrouillé fait porter une grande part de la charge aux tendons, surtout celui du biceps."],
      ["c","Pourquoi les deux","Les pompes mains aux hanches et les dips construisent la force des épaules. Les tenues bras tendus habituent les coudes et les tendons. La planche demande les deux : ta séance garde donc un peu de chaque."],
-     ["q","En planche, bras tendus, quel tendon est le plus sollicité au coude ?",["Celui du biceps","Celui du mollet","Celui du triceps seulement"],0,"C’est pour lui que la séance prévoit un renforcement léger du biceps bras tendu."],
+     ["q","En planche, bras tendus, quel tendon est le plus sollicité au coude ?",["Celui du biceps","Celui du triceps","Aucun : seuls les muscles travaillent"],0,"C’est pour lui que la séance prévoit un renforcement léger du biceps bras tendu."],
      ["q","Les pompes mains aux hanches servent surtout à…",["Renforcer les épaules, bras pliés","Assouplir les poignets","Travailler l’équilibre"],0,"La force bras pliés soutient la planche."]]},
     {id:"f2", name:"Le levier", steps:[
      ["c","Une question de distance","Plus ton poids est loin de tes mains, plus les épaules doivent forcer. Groupé (tuck), le poids est près. Jambes écartées (straddle), il s’éloigne. Corps tendu (full), il est au plus loin."],

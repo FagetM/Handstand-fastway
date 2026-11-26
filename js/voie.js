@@ -161,7 +161,7 @@ function vpRing(ph, sec){ const r = $("vpRing"); r.style.transitionDuration = se
 function vpTick(){
   if (!vp || !vp.run) return; const now = Date.now(); vp.t += (now - vp.last) / 1000; vp.last = now;
   let acc = 0, i = 0; while (i < vp.steps.length && acc + vp.steps[i][1] <= vp.t) { acc += vp.steps[i][1]; i++; }
-  if (i >= vp.steps.length) { vpStop(); vp.i = i; $("vpGo").textContent = vp.fromLesson ? "Continuer la leçon" : "Recommencer"; $("vpTxt").textContent = "C’est fini. Prends un instant avant de te relever."; $("vpLeft").textContent = ""; say("C’est fini.", true); vpRing(null, 1);
+  if (i >= vp.steps.length) { vpStop(); vp.i = i; $("vpGo").textContent = vp.fromLesson ? "Continuer la leçon" : "Recommencer"; $("vpTxt").textContent = "C’est fini. Reste un instant."; $("vpLeft").textContent = ""; say("C’est fini.", true); vpRing(null, 1);
     if (vp.p.journal) ecouteForm(); return; }
   if (i !== vp.i) { vp.i = i; const [ph, sec, txt] = vp.steps[i]; $("vpTxt").textContent = txt; vpRing(ph, sec);
     // la voix guide les premiers cycles, puis le cercle prend le relais : un souffle ne se compte pas à voix haute pendant 5 minutes

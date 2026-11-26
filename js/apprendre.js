@@ -93,7 +93,7 @@ function constellation(){
       "Touche une étoile pour ouvrir sa leçon, ou le nom d’une voie pour voir tout son chemin.", () => { L.help = 1; save(); }),
     panel:{head:dn + "/" + all.length, sub:"leçons faites", rows:Object.keys(CST_COL).map(cat => { const vs = LEARN.find(c => c.cat === cat).voies, xs = all.filter(o => vs.some(v => lessonsOf(v).includes(o.l))), d = xs.filter(o => o.done).length;
       return {name:cat.replace(/^Le y/,"Y"), col:CST_COL[cat], p:xs.length ? d / xs.length : 0, title:cat + " : " + d + "/" + xs.length}; })},
-    view:{get:() => L.view, set:v => { L.view = v; }}, k0:0.62,
+    view:{get:() => L.view, set:v => { L.view = v; }}, k0:0.62, far:0.8,   /* de loin : seuls les noms des grandes étoiles et de ta prochaine leçon */
     // à l’ouverture : entre le cœur et la prochaine étoile
     focus:(c => [(c.x + C) / 2, (c.y + C) / 2])(nodes.find(o => /cur/.test(o.cls)) || {x:C, y:C})});
 }
