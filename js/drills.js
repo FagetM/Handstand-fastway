@@ -116,6 +116,6 @@ const drillBlock = (k, pain) => { const d = DRILLS[k];
   // parallettes : les exercices d’appui se font dessus ; lest : on indique la charge
   const E = S.equip || {}, nv = d.eq === "kg" && (noVest() || deloadWeek()) && d.alt, d2 = nv ? Object.assign({}, d, {name:d.alt.name, how:d.alt.how, sets:[d.sets[0], d.alt.reps]}) : d;
   const how = d2.how + (k === "miseEnRoute" && E.rower ? " Sur ton rameur si tu préfères : 2 minutes tranquilles, puis les omoplates." : "") + (eqLine(k) ? " " + eqLine(k) : "") + (E.para && ["lean","pseudo","protrac","bandpl"].includes(k) ? " Sur parallettes si tu veux : poignets ménagés." : "")
-    + (d.eq === "kg" && !nv ? " Charge : commence à 5 kg" + (E.kg > 5 ? ", monte jusqu’à " + E.kg + " kg quand les 3 séries sont propres." : ".") : "");
+    + (d.eq === "kg" && !nv ? " Charge : commence à 5 kg" + (E.kg > 5 ? ", monte jusqu’à " + E.kg + " kg quand toutes les séries sont propres." : ".") : "");
   const n = Math.max(1, pain ? d2.sets[0] - 1 : d2.sets[0]);
   return {name:k === "lsitpara" && !E.para ? "L-sit sur briques de yoga" : d2.name, kind:d.kind, how, dk:k, pnf:d.pnf ? true : undefined, sets:Array.from({length:n}, ()=>d.kind === "hold" ? {dur:d2.sets[1], rest:d.rest || 30, sides:d.sides ? true : undefined} : {reps:d2.sets[1], rest:d.rest || 30, sides:d.sides ? true : undefined})}; };

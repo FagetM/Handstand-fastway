@@ -83,12 +83,16 @@ function skyMap(o){
   const tidy = () => { const W0 = wrap.getBoundingClientRect(); if (!W0.width) return; const kept = [...world.querySelectorAll(".cstpin")].map(p => p.getBoundingClientRect()).filter(r => r.width);
     const L = [...world.querySelectorAll(".cstn > i")]; L.forEach(i => i.classList.remove("hid"));
     const rk = i => { const c = i.parentNode.classList; return c.contains("cur") ? 0 : c.contains("maj") ? 1 : c.contains("done") || c.contains("open") ? 2 : 3; };
-    L.map(i => [i, i.getBoundingClientRect()]).filter(x => x[1].width && x[1].bottom > W0.top && x[1].top < W0.bottom && x[1].right > W0.left && x[1].left < W0.right).sort((a, b) => rk(a[0]) - rk(b[0]))
+    const box = i => { const g = document.createRange(); g.selectNodeContents(i); const r = g.getBoundingClientRect(); return r.width ? r : i.getBoundingClientRect(); };   /* le texte lui-même, pas sa boîte */
+    L.map(i => [i, box(i)]).filter(x => x[1].width && x[1].bottom > W0.top && x[1].top < W0.bottom && x[1].right > W0.left && x[1].left < W0.right).sort((a, b) => rk(a[0]) - rk(b[0]))
       .forEach(([i, r]) => { if (r.left < W0.left + 2 || r.right > W0.right - 2 || kept.some(q => hit(r, q))) i.classList.add("hid"); else kept.push(r); }); };
-  const apply = () => { clearTimeout(tt); tt = setTimeout(tidy, 140); world.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + k + ")"; wrap.style.setProperty("--k", k); wrap.classList.toggle("far", k < (o.far || 0)); wrap.classList.toggle("close", k >= (o.close || 9));
+  const tidySoon = () => { clearTimeout(tt); tt = setTimeout(tidy, 140); };
+  if (typeof ResizeObserver === "function") new ResizeObserver(tidySoon).observe(wrap);   /* l’onglet qui s’affiche, l’écran qui tourne */
+  if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(tidySoon);
+  const apply = () => { tidySoon(); world.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + k + ")"; wrap.style.setProperty("--k", k); wrap.classList.toggle("far", k < (o.far || 0)); wrap.classList.toggle("close", k >= (o.close || 9));
     if (edge) { const w = wrap.clientWidth || 360, h = wrap.clientHeight || 520, sx = tx + gp.x * k, sy = ty + gp.y * k, top = 150, bot = 90, out = sx < -12 || sx > w + 12 || sy < top || sy > h - bot;   /* une épingle encore à moitié visible n’a pas besoin de flèche */
-      edge.hidden = !out || wrap.classList.contains("sel") || wrap.classList.contains("leg"); if (out) { const up = sy < top, dn = sy > h - bot; edge.textContent = (up ? "↑ " : dn ? "↓ " : sx < 8 ? "← " : "→ ") + gp.text;
-        { const hw = (edge.offsetWidth || 150) / 2 + 8, ey = up ? top + 4 : dn ? h - bot - 48 : sy, col = ey < 352 ? 56 : 0; edge.style.left = Math.max(hw, Math.min(w - hw - col, sx)) + "px"; }   /* au bord : à côté des boutons de zoom seulement à leur hauteur */ edge.style.top = (up ? top + 4 : dn ? h - bot - 48 : Math.max(top + 4, Math.min(h - bot - 48, sy))) + "px";   /* entière à l’écran, à côté des boutons de zoom */ } } };
+      edge.hidden = !out || wrap.classList.contains("sel") || wrap.classList.contains("leg"); if (out) { const up = sy < top, dn = sy > h - bot; edge.textContent = (up ? "↑ " : dn ? "↓ " : sx < 0 ? "← " : "→ ") + gp.text;
+        { const hw = (edge.offsetWidth || 150) / 2 + 8, ey = up ? top + 4 : h - bot - 48, col = ey < 352 ? 56 : 0; edge.style.left = Math.max(hw, Math.min(w - hw - col, sx)) + "px"; }   /* au bord : à côté des boutons de zoom seulement à leur hauteur */ edge.style.top = (up ? top + 4 : h - bot - 48) + "px";   /* jamais au milieu de la carte : sous le panneau, ou au-dessus de la barre du bas */   /* entière à l’écran, à côté des boutons de zoom */ } } };
   const keep = () => o.view.set({k, x:tx, y:ty});
   const zoomAt = (f, cx, cy) => { const nk = Math.max(kMin, Math.min(1.6, k * f)); tx = cx - (cx - tx) * nk / k; ty = cy - (cy - ty) * nk / k; k = nk; apply(); keep(); };
   const fit = () => { const w = wrap.clientWidth || 360, h = wrap.clientHeight || 520, top = wrap.classList.contains("full") ? 150 : 70, bot = 84; k = Math.max(kMin, Math.min(w / W, (h - top - bot) / H) * 0.98); tx = (w - W * k) / 2; ty = top + (h - top - bot - H * k) / 2; apply(); keep(); };   // tout le ciel, entre le panneau du haut et la barre du bas
@@ -115,13 +119,13 @@ function skyMap(o){
   const frame = f => { const w = wrap.clientWidth || 360, h = wrap.clientHeight || 520, top = 200, bot = 120, dx = Math.abs(f[2] - f[0]) + 160, dy = Math.abs(f[3] - f[1]) + 160;
     const side = 64, fit = Math.min(f[4] || 0.8, (w - 24 - side) / dx, (h - top - bot) / dy);   // la colonne de boutons, à droite, reste libre
     // but trop loin pour tenir à une taille lisible (le combo, tout en haut) : on reste lisible, toi en bas de l’écran, l’itinéraire qui monte
-    if (fit < 0.3) { k = 0.4; tx = (w - side) / 2 - f[0] * k; ty = h - bot - 90 - f[1] * k; }
+    if (fit < 0.3) { k = 0.4; tx = (w - side) / 2 - f[0] * k; ty = h - bot - 140 - f[1] * k; }   /* « Départ », sous toi, reste au-dessus de la barre du bas */
     else { k = Math.max(kMin, fit); tx = (w - side) / 2 - (f[0] + f[2]) / 2 * k; ty = top + (h - top - bot) / 2 - (f[1] + f[3]) / 2 * k; }
     apply(); keep(); };
   wrap.frame = frame;
   // cadrer une boîte (un massif) entre le panneau du haut et la barre du bas ; trop haute pour tenir, on montre son pied : c’est de là qu’on grimpe
   wrap.box = (x0, y0, x1, y1) => { const w = wrap.clientWidth || 360, h = wrap.clientHeight || 520, top = 160, bot = 110, fitK = Math.min((w - 88) / (x1 - x0 + 120), (h - top - bot) / (y1 - y0 + 120));
-    k = Math.max(0.3, Math.min(0.7, fitK)); tx = (w - 64) / 2 - (x0 + x1) / 2 * k; ty = fitK >= 0.3 ? top + (h - top - bot) / 2 - (y0 + y1) / 2 * k : h - bot - 60 - y1 * k; apply(); keep(); };
+    k = Math.max(0.22, Math.min(0.7, fitK)); tx = (w - 64) / 2 - (x0 + x1) / 2 * k; ty = fitK >= 0.22 ? top + (h - top - bot) / 2 - (y0 + y1) / 2 * k : h - bot - 60 - y1 * k; apply(); keep(); };
   // le premier cadrage attend que le ciel soit réellement affiché (onglet ouvert) : ses vraies dimensions, pas des valeurs par défaut
   const first = () => { if (st0 && st0.k) return apply();
     if (!wrap.clientWidth) { apply(); if (typeof ResizeObserver === "function") { const ro = new ResizeObserver(() => { if (wrap.clientWidth) { ro.disconnect(); first(); } }); ro.observe(wrap); } return; }

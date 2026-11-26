@@ -33,8 +33,12 @@ const PL_GOALS = [["min","Tenir sur les mains","in_str60"],["planche","La full p
 function plGoal(){ const box = $("plBody"); box.textContent = ""; box.append(el("div","lab","Ton but"), el("h2",null,"Qu’est-ce qui te fait envie ?"));
   const g = el("div","plgoal");
   PL_GOALS.forEach(([k, name, fig]) => { const b = el("button","plg"), sp = el("span","sp");   /* aucun but présélectionné */ sp.dataset.pose = poseId(fig); sp.dataset.anim = fig; sp.dataset.lk = ""; sprPaint(sp, 56);
-    b.append(sp, el("b",null,name)); b.onclick = () => { S.goal = k === "both" ? null : k; save(); const gs = $("goalSel"); if (gs) gs.value = k; plHs(); }; g.append(b); });
+    b.append(sp, el("b",null,name)); b.onclick = () => { S.goal = k === "both" ? null : k; save(); const gs = $("goalSel"); if (gs) gs.value = k; plMus(); }; g.append(b); });
   box.append(g, el("p","mut","Tu pourras changer d’avis dans le Profil.")); }
+// en plus des figures : musculation et cardio, au choix (modifiable dans les Réglages)
+function plMus(){ const box = $("plBody"); box.textContent = ""; box.append(el("div","lab","En plus des figures"), el("h2",null,"Musculation et cardio ?"), el("p","mut","Un bloc en fin de séance, en plus du temps réglé : jambes et haut du corps (15 à 20 min), cardio (12 à 20 min). Un seul par séance."));
+  const g = el("div","plmus"); [["Les deux", 1, 1],["Musculation seulement", 1, 0],["Cardio seulement", 0, 1],["Non, juste les figures", 0, 0]].forEach(([t, m, c]) => { const b = el("button","btn line", t); b.onclick = () => { S.muscu = m; S.cardio = c; save(); $("musOn").checked = !!m; $("cardioOn").checked = !!c; plHs(); }; g.append(b); });
+  box.append(g, el("p","mut","Tu pourras changer d’avis dans les Réglages.")); }
 // une question d’aiguillage : qui tient déjà l’équilibre sans mur saute les fondations (elles seront vérifiées en séance)
 function plHs(){ const box = $("plBody"); box.textContent = ""; const art = el("div","plart"), sp = el("span","sp"); sp.dataset.pose = poseId("b2_str15"); sp.dataset.anim = "b2_str15"; sp.dataset.lk = ""; sprPaint(sp, 150); art.append(sp);
   box.append(el("div","lab","Une question pour commencer"), el("h2",null,"Tu tiens déjà l’équilibre sur les mains, sans mur ?"), art);
@@ -66,7 +70,7 @@ function plStep(){
   if (!S.plAdv && plN > 0 && (st("in_str60").done || st("b1_free5").done) && goalOf().ms.some(x => !st(x).done && /^(pl_|pr_|oa_)/.test(x))) { S.plAdv = 1; return plAdv(); }
   if (!id && !S.plRom && typeof ROM !== "undefined") { S.plRom = 1; return plRom(); }   // la souplesse fait partie du bilan, en une page
   if (!id) { S.placed = true; save(); render();
-    const way = new Set([...reqsOf(goalTop()), goalTop()]), opn = goalOf().ms.filter(x=>!st(x).done && !msLocked(MS[x]) && !eqSkip(x)), first = (() => { try { const b = builtinBlocks().find(x => !["miseEnRoute","poignets"].includes(x.dk) && !x.confirm); return b && b.name; } catch (e) { return null; } })(), nx = opn.find(x => way.has(x) && !SAFE.has(x)) || opn[0], gw = planWk(plan(), [goalTop()]);   // la première marche vers ton but, pas la roue de sécurité
+    const way = new Set([...reqsOf(goalTop()), goalTop()]), opn = goalOf().ms.filter(x=>!st(x).done && !msLocked(MS[x]) && !eqSkip(x)), first = (() => { try { const bl = builtinBlocks().filter(x => !x.confirm && !x.mus), b = bl.find(x => x.ms || /premier contact/.test(x.name)) || bl.find(x => !["miseEnRoute","poignets"].includes(x.dk) && !/préparation/.test(x.name)); return b && b.name; } catch (e) { return null; } })(), nx = opn.find(x => way.has(x) && !SAFE.has(x)) || opn[0], gw = planWk(plan(), [goalTop()]);   // la première marche vers ton but, pas la roue de sécurité
     box.append(el("div","lab","Bilan fini"), el("h2",null, first || nx ? "On commence par : " + (first || MS[nx].name) : "Tout est validé"));   /* le premier exercice de la séance, après l’échauffement */
     if (gw) box.append(el("p","mut","Ton but, " + goalShort().toLowerCase() + " : " + rangeTxt(gw) + ", à ce rythme."));
     if ((S.confirm || []).length) box.append(el("p","mut","Ce que tu as déclaré sera vérifié en séance."));

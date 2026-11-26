@@ -87,13 +87,14 @@ const PL_REST = {pl_t2s:240, pl_strElev:180, pl_fullElev:240, pl_protr:90, pl_st
 // Chaque exercice a ses niveaux (du plus accessible au plus dur) et une fourchette de répétitions : on monte d’abord les
 // répétitions, puis on passe au niveau suivant en repartant du bas de la fourchette (double progression).
 const MUS = {
-  squatB:{r:[8,12], lv:[["Fente arrière","Debout, recule un pied loin derrière et descends en 3 secondes jusqu’à frôler le sol du genou arrière, buste droit. Repousse dans le talon avant pour revenir."],
+  squatB:{r:[8,12], lv:[["Fente arrière avec appui","Une main sur une chaise ou un mur : recule un pied et plie les deux genoux à mi-hauteur seulement, en 3 secondes. Repousse dans le talon avant pour revenir."],
+    ["Fente arrière","Debout, recule un pied loin derrière et descends en 3 secondes jusqu’à frôler le sol du genou arrière, buste droit. Repousse dans le talon avant pour revenir."],
     ["Squat bulgare","Pied arrière posé sur une chaise, buste droit : descends en 3 secondes jusqu’à la cuisse avant à l’horizontale, remonte sans rebond."],
     ["Squat bulgare, pause en bas","Pied arrière sur une chaise : descends en 3 secondes, arrête-toi 2 secondes en bas, remonte sans rebond."]]},
   squat1:{r:[6,10], lv:[["Assis-debout sur une jambe, avec appui","Assis au bord d’une chaise, un pied au sol, l’autre décollé : lève-toi sur une jambe en t’aidant d’une main sur un meuble, puis rassieds-toi en 3 secondes."],
     ["Squat une jambe sur chaise","Debout sur une jambe devant une chaise : assieds-toi en 3 secondes sans te laisser tomber, relève-toi sur la même jambe, sans les mains."],
     ["Squat une jambe, assise basse","Même mouvement vers une assise plus basse (tabouret, marche) : plus tu descends, plus la cuisse travaille."]]},
-  ischios:{r:[8,12], lv:[["Ischios glissés","Allongé sur le dos, talons sur une serviette (sol lisse) ou en chaussettes, bassin levé : laisse glisser les talons jusqu’aux jambes presque tendues, puis ramène-les sous les genoux sans poser le bassin."],
+  ischios:{r:[8,12], lv:[["Ischios glissés","Pour l’arrière des cuisses. Allongé sur le dos, talons sur une serviette (sol lisse) ou en chaussettes, bassin levé : laisse glisser les talons jusqu’aux jambes presque tendues, puis ramène-les sous les genoux sans poser le bassin."],
     ["Ischios glissés, aller lent","Même mouvement : 5 secondes pour tendre les jambes, bassin haut du début à la fin."]]},
   pontF:{r:[10,15], lv:[["Pont fessier une jambe","Allongé sur le dos, un pied au sol près des fesses, l’autre jambe tendue : pousse dans le talon, monte le bassin jusqu’à aligner épaule, hanche et genou, tiens une seconde, redescends lentement."],
     ["Pont fessier une jambe, pied surélevé","Le pied d’appui sur une chaise : plus d’amplitude. Monte le bassin, tiens une seconde, redescends lentement."]]},
@@ -126,13 +127,14 @@ const musOn = () => S.muscu !== 0;
 const musSecs = bl => bl.reduce((t, b) => t + b.sets.reduce((u, s) => u + (s.rest || 20) + (s.dur ? s.dur : 30 * (s.sides ? 2 : 1)), 0), 0);
 const musSt = () => { const M = S.mus || (S.mus = {}); M.lv = M.lv || {}; M.r = M.r || {}; M.log = M.log || []; return M; };
 // niveau de départ : les bases pour qui débute, le niveau du milieu dès que les pompes sont acquises
-const musLv0 = k => ["squatB","squat1","volPush","volPull"].includes(k) && st("fd_push").done ? 1 : 0;
+const musLv0 = k => { const strong = st("fd_dips").done; return !st("fd_push").done ? 0 : k === "squatB" ? (strong ? 3 : 2) : ["squat1","volPush","volPull"].includes(k) ? (strong ? 2 : 1) : strong && ["ischios","pontF","mollets","volDips"].includes(k) ? 1 : 0; };   /* dips acquis : on part du haut */
 const musBlock = (k0, kind, o) => { const Eq = S.equip || {}, k = k0, mk = k0 === "volSh" && !Eq.band ? "volShP" : k0 === "volArm" && !Eq.band && !Eq.kg ? "volArmT" : k0;   /* sans élastique ni lest : la variante au poids du corps */
   const M = musSt(), d = MUS[mk], lv = Math.min(d.lv.length - 1, M.lv[mk] != null ? M.lv[mk] : musLv0(mk)), reps = o.deload ? d.r[0] : Math.max(d.r[0], Math.min(d.r[1], M.r[mk] || d.r[0])), b = drillBlock(k, false), E = Eq;
-  b.name = d.lv[lv][0]; b.how = d.lv[lv][1] + " Garde une ou deux répétitions en réserve : la dernière reste propre."
-    + (E.kg && lv === d.lv.length - 1 && !["ischios","volSh","volArm"].includes(k) ? " Avec ton lest dès que le haut de la fourchette passe facilement." : "") + (E.rings && k === "volPull" ? " Aux anneaux, c’est le même tirage : plus tu t’inclines, plus c’est dur." : "")
-    + " Fourchette : " + d.r[0] + " à " + d.r[1] + " répétitions" + (DRILLS[k].sides ? " par jambe" : "") + ".";
-  b.sets = b.sets.slice(0, o.deload ? 2 : o.bent && (k === "volPush" || k === "volDips") ? 3 : b.sets.length); b.mk = mk; b.sets.forEach(x => { x.reps = reps; });   /* jour de planche avec dips ou pompes déjà faits : une série de poussée en moins */
+  b.name = d.lv[lv][0]; b.how = d.lv[lv][1] + " Arrête-toi quand tu pourrais encore en faire une ou deux."
+    + (E.kg && lv === d.lv.length - 1 && !["ischios","volSh","volArm"].includes(k) ? " Avec ton lest (gilet ou haltères), en commençant à 5 kg, dès que " + d.r[1] + " répétitions passent." : "") + (E.rings && k === "volPull" ? " Aux anneaux, c’est le même tirage : plus tu t’inclines, plus c’est dur." : "");
+  b.sets = b.sets.slice(0, o.deload ? 2 : lv === 0 && !st("fd_push").done ? Math.max(2, b.sets.length - 1) : b.sets.length); b.mk = mk;   /* débutant : une série de moins */ b.sets.forEach(x => { x.reps = reps; });   
+  if (mk === "volPush" && lv === 0) b.an = "m_ipu";   /* mains surélevées : son propre dessin */
+  if (M.h && M.h[mk] && M.h[mk].length) b.how += " La dernière fois : " + M.h[mk].join(", ") + ".";
   b.keep = true; b.mus = kind; return b; };
 // le bloc du jour : jambes ou haut du corps, 2 fois par semaine chacun, jamais deux jours de suite pour le même.
 // Le haut du corps se pose de préférence les jours de force (planche, montées) : l’effort est regroupé, les jours légers restent légers.
@@ -142,20 +144,30 @@ function muscuBlocks(o){ if ((!musOn() && !cardioOn()) || o.mins <= 15 || o.tire
   const Z = o.PS.phase ? (o.PS.zones || [o.PS.zone]) : [], legsOk = !Z.some(z => ["jambe","dos"].includes(z)), upOk = !Z.some(z => ["poignet","epaule","coude","dos"].includes(z));
   const begun = (M.log.find(x => dayKey(x.t) === today) || {}).k;   /* déjà entamé aujourd’hui : on ne change pas en route */
   // le cardio prend la séance où ni les jambes ni le haut du corps ne sont dus (la cinquième de la semaine, en général)
-  const kind = begun || (o.heavy ? (upOk && due("up") ? "up" : legsOk && due("legs") ? "legs" : null) : legsOk && due("legs") ? "legs" : upOk && due("up") ? "up" : null) || (legsOk && due("cardio") ? "cardio" : null);
+  if (begun && (o.PS.phase || (begun === "up" && !upOk) || (begun !== "up" && !legsOk))) return [];   /* séance recomposée après une douleur : le bloc entamé ne revient pas */
+  // le cardio a sa séance garantie : dès que trois blocs de musculation sont passés sans lui dans la semaine
+  const cardioFirst = legsOk && due("cardio") && !past.some(x => x.k === "cardio") && new Set(past.filter(x => x.k !== "cardio").map(x => dayKey(x.t))).size >= 3;
+  const kind = begun || (cardioFirst ? "cardio" : null) || (o.heavy ? (upOk && due("up") ? "up" : legsOk && due("legs") ? "legs" : null) : legsOk && due("legs") ? "legs" : upOk && due("up") ? "up" : null) || (legsOk && due("cardio") ? "cardio" : null);
   if (!kind) return []; if (kind === "cardio") return [cardioBlock(o, upOk)];
   const B = M.log.filter(x => x.k === kind && dayKey(x.t) !== today).length % 2;   /* deux séances qui alternent */
-  return (kind === "legs" ? (B ? ["squat1","pontF","mollets"] : ["squatB","ischios","mollets"]) : [B && st("fd_dips").done ? "volDips" : "volPush", "volPull", B ? "volArm" : "volSh"].filter(k => k !== "volSh" || (S.equip || {}).band || st("fd_push").done)).map(k => musBlock(k, kind, o)); }   /* les pompes en V inversé attendent les pompes */
+  return (kind === "legs" ? (B ? ["squat1","pontF","mollets"] : ["squatB","ischios","mollets"]) : [B && st("fd_dips").done ? "volDips" : "volPush", "volPull", B ? "volArm" : "volSh"].filter(k => k !== "volSh" || (S.equip || {}).band || st("fd_push").done).filter(k => !((o.push || o.bent) && (k === "volPush" || k === "volDips")))).map(k => musBlock(k, kind, o)); }   /* pompes ou dips déjà au programme des figures : pas de poussée en plus */   /* les pompes en V inversé attendent les pompes */
 // la première série de musculation du jour s’inscrit au rythme de la semaine
 const musLog = kind => { const M = musSt(), today = dayKey(nowS()); if (!M.log.some(x => dayKey(x.t) === today)) { M.log.push({t:nowS(), k:kind}); if (M.log.length > 60) M.log = M.log.slice(-60); } };
 // après le ressenti : « juste bien » ajoute une répétition (puis un niveau en haut de la fourchette), « léger » passe au niveau suivant
-function musProgress(kind){ const M = musSt(), today = dayKey(nowS()); if (M.up === today || !["easy","ok"].includes(kind) || !(S.bday && S.bday.d === today)) return;
+let musCnt = null;   // répétitions notées pour la série de musculation en cours
+const cntOff = () => { const c = $("sdCnt"); if (c) c.remove(); };
+function musProgress(kind){ const M = musSt(), today = dayKey(nowS()); delete M.say; if (M.up === today || !["easy","ok","hard"].includes(kind) || !(S.bday && S.bday.d === today)) return;
   const vals = wkGet(todayIdx()); let any = false;
   S.bday.blocks.forEach((b, bi) => { if (b.mus !== "cardio" || deloadWeek() || !b.sets.every((_, i) => vals[bi + "-" + i] > 0)) return; any = true; M.cn = (M.cn || 0) + 1;   /* « léger » : palier suivant ; « juste bien » : une séance sur deux */
+    if (kind === "hard") { M.lv.cardio = Math.max(0, (M.lv.cardio || 0) - 1); return; }
     if (kind === "easy" || M.cn % 2 === 0) M.lv.cardio = Math.min(CARDIO.length - 1, (M.lv.cardio || 0) + 1); });
   S.bday.blocks.forEach((b, bi) => { const k = b.mk || b.dk; if (!b.mus || !MUS[k] || deloadWeek() || !b.sets.every((_, i) => vals[bi + "-" + i] > 0)) return; any = true;
-    const d = MUS[k], lv = M.lv[k] != null ? M.lv[k] : musLv0(k), r = M.r[k] || d.r[0], top = lv >= d.lv.length - 1;
-    if (kind === "easy" ? !top : r >= d.r[1] && !top) { M.lv[k] = lv + 1; M.r[k] = d.r[0]; } else M.r[k] = Math.min(d.r[1], r + (kind === "easy" ? 2 : 1)); });
+    const got = b.sets.map((_, i) => vals[bi + "-" + i]), plan0 = b.sets[0].reps, short = got.some(v => v < plan0), far = got.reduce((x, y) => x + y, 0) / got.length <= plan0 - 3; (M.h || (M.h = {}))[k] = got;
+    let kd = kind; if (short && kd !== "hard") { if (!far) { M.say = M.say || "Musculation : on garde ce dosage."; return; } kd = "hard"; }   /* séries pas toutes complètes : on ne monte pas ; loin du compte : on allège */
+    const d = MUS[k], lv = M.lv[k] != null ? M.lv[k] : musLv0(k), r = M.r[k] || d.r[0], top = lv >= d.lv.length - 1; (M.p || (M.p = {}))[k] = r;
+    if (kd === "hard") { if (r > d.r[0]) M.r[k] = Math.max(d.r[0], r - 2); else if (lv > 0) { M.lv[k] = lv - 1; M.r[k] = d.r[0]; } M.say = "Musculation : on allège la prochaine fois."; return; }   /* « intense » : deux répétitions de moins, puis le niveau en dessous */
+    if (kd === "easy" ? !top : r >= d.r[1] && !top) { M.lv[k] = lv + 1; M.r[k] = d.r[0]; M.say = "Musculation : exercice plus dur la prochaine fois."; }
+    else { M.r[k] = Math.min(d.r[1], Math.max(r + (kd === "easy" ? 2 : 1), Math.min(...got))); if (!M.say && M.r[k] > r) M.say = "Musculation : " + (M.r[k] - r > 1 ? (M.r[k] - r) + " répétitions" : "une répétition") + " de plus la prochaine fois."; } });   /* tu en as fait plus que prévu : on repart de là */
   if (any) M.up = today; }
 function builtinBlocks(){
   // météo du corps : fatigué·e, séance courte et sans tentative à fond ; raide, de la mobilité en plus
@@ -271,7 +283,7 @@ function builtinBlocks(){
     const id = pool.filter(id => !(S.confirm || []).includes(id) && Date.now() - lastK(id) > 10 * 864e5).sort((a, b) => lastK(a) - lastK(b))[0];
     if (id) { const m = MS[id]; keepUp.push({name:m.name + ", entretien", kind:"hold", how:"Figure acquise : deux essais calmes pour l’entretenir. " + m.desc, keep:true, sets:Array.from({length:2}, () => ({dur:Math.max(3, Math.round(m.target * 0.7)), rest:60}))}); } }
   // la musculation du jour se décide avant de remplir le temps : un jour « haut du corps », son tirage en séries longues remplace le tirage d’appoint
-  const musB = muscuBlocks({mins, tired, deload, PS, heavy:next.some(FORCE), bent:post.some(b => b.tag === "bent")}), antaK = musB.length && musB[0].mus === "up" ? anta.filter(b => !["tirage","rowTable"].includes(b.dk)) : anta;
+  const musB = muscuBlocks({mins, tired, deload, PS, heavy:next.some(FORCE), bent:post.some(b => b.tag === "bent"), push:next.concat(confIds).some(id => /^fd_(push|pushInc|dips|dipsB)$/.test(id))}), antaK = musB.length && musB[0].mus === "up" ? anta.filter(b => !["tirage","rowTable"].includes(b.dk)) : anta;
   const BAD = armPain ? new Set(["lean","pseudo","dipsW","pushW","bandpl","oawall","oashrug","appuiArr","extEp","protrac","biceps"]) : new Set();
   return fitTime([Object.assign(drillBlock("miseEnRoute", false), {keep:true}), drillBlock("poignets", (pain || wristDone) && !frag("poignet"))].concat(prep, keepUp, conf, blocks, post.filter(b => !BAD.has(b.dk)), drs.filter(k => !BAD.has(k) && !prep.some(p => p.dk === k) && !post.some(p => p.dk === k)).map(k=>drillBlock(k, pain || deload)), antaK.map(b => Object.assign(b, {tag:"anta"})), mob, [romActive(next, PS)].filter(Boolean)), deload ? Math.max(10, Math.round(mins * 0.6)) : mins)
     .concat(musB);   /* la musculation s’ajoute après, hors du temps réglé : elle ne prend rien aux figures */
@@ -397,7 +409,7 @@ function renderSess(){
   }
   const head = el("div","block"); head.style.border = "0"; box.append(head);
   const passForm = () => { const w = el("div");
-    w.append(el("div","mut","Tes programmes (planche, étirements) ne sont pas encore sur cet appareil. Saisis ta phrase d’accès : ils seront téléchargés et gardés sur ce téléphone."));
+    w.append(el("div","mut","Facultatif. Si tu as des programmes personnels protégés par une phrase d’accès, saisis-la ici : ils seront téléchargés et gardés sur ce téléphone. Sinon, ignore ce cadre : l’appli compose tes séances elle-même."));
     const f = el("form"), inp = el("input"), msg = el("div","mut"), b = el("button","btn","Charger mes programmes"); inp.placeholder = "Ta phrase d’accès";
     inp.type = "text"; inp.autocapitalize = "none"; inp.autocomplete = "off"; inp.spellcheck = false; inp.setAttribute("aria-label","Phrase d’accès aux programmes"); inp.className = "pass";
     b.type = "submit"; msg.style.marginTop = "10px";
@@ -416,7 +428,7 @@ function renderSess(){
   ps.value = P.id;
   ps.onchange = () => { pg().cur = ps.value; save(); render(); };
   head.append(ps);
-  const sel = el("select"); sel.setAttribute("aria-label","Étape du programme");
+  const sel = el("select"); sel.setAttribute("aria-label","Étape du programme"); sel.hidden = P.steps.length < 2;   /* une seule étape : rien à choisir */
   P.steps.forEach((s,i)=>{ const lock = stepLock(P.id, i), o = new Option(s.name + (lock ? ", verrouillée" : s.goals && s.goals.length ? ", " + s.goals[0].name + " " + s.goals[0].target : s.scale && s.scale < 1 ? ", semaine allégée" : ""), i); o.disabled = !!lock; sel.add(o); });
   sel.value = Math.min(pp().step, P.steps.length - 1);
   sel.onchange = () => { pp().step = +sel.value; save(); render(); };
@@ -443,7 +455,11 @@ function renderSess(){
     dh.append(el("p","mut","Cette séance se composera ce jour-là, selon ce que tu auras fait avant et ta forme du moment."), el("div","lab","Ton rythme de la semaine"));
     if (musOn()) { seen["Musculation, jambes"] = [2, 2]; seen["Musculation, haut du corps"] = [2, 2]; }
     if (cardioOn()) seen["Cardio"] = [1, 2];
+    const musList = []; if (musOn() || cardioOn()) { const o0 = {deload:false, bent:false, push:false}, nm = ks => ks.map(k => musBlock(k, "x", o0)).map(b => b.name + " " + b.sets.length + " × " + b.sets[0].reps).join(", ");
+      if (musOn()) musList.push(["Jambes", nm(["squatB","ischios","mollets"]) + " ; ou " + nm(["squat1","pontF","mollets"])], ["Haut du corps", nm(["volPush","volPull","volSh"]) + " ; ou " + nm([st("fd_dips").done ? "volDips" : "volPush","volPull","volArm"])]);
+      if (cardioOn()) { const c = cardioBlock(o0, true); musList.push(["Cardio", c.name]); } }
     Object.entries(seen).forEach(([l, d]) => { const r = el("div","cyrec"); r.append(el("span",null,l), el("b",null, d[1] ? (d[0] && d[0] !== d[1] ? d[0] + " à " + d[1] + " séances" : d[1] > 1 ? d[1] + " séances" : "1 séance") : "selon la forme")); dh.append(r); });
+    if (musList.length) { dh.append(el("div","lab","En plus, en fin de séance")); musList.forEach(([t, x]) => { const q = el("p","mut"); q.append(el("b",null, t + " : "), x + "."); dh.append(q); }); }
     box.append(dh); return; }
   const info = !day.blocks.length ? (day.type === "rest" && !P.routines ? "Récupération active : mobilité, étirements, marche. Pas de travail de force." : day.type === "rest" ? "Jour de repos dans ce programme." : "Rien de prévu ce jour-là dans ce programme.")
     : day.circuit ? day.name + ". Circuit : " + day.circuit.rounds + " tours, les exercices s’enchaînent, repos " + restTxt(day.circuit) + " entre les tours."
@@ -526,7 +542,7 @@ function endSession(){
   { const dd = (typeof pDay === "function" && P) ? pDay(todayIdx()) : null; if (dd && dd.blocks && dd.blocks.some(b => b.test && sessRes[b.ms]) && S.cyc) { S.cyc.tested = dayKey(Date.now()); toast("Test fait : le bilan t’attend à la fin du cycle."); } }   // le test compte une seule fois
   save(); $("fbIds").value = ids.join(","); $("fbDlg").showModal(); $("fbDlg").focus(); say("Séance terminée. Comment tu te sens ?", true);
 }
-function feedback(kind){ if (window._lateToast) { const lt = window._lateToast; window._lateToast = null; setTimeout(() => toast(lt), 2600); }   // les badges gagnés pendant la séance
+function feedback(kind){ if (window._lateToast) { const lt = window._lateToast; window._lateToast = null; if (kind !== "pain") setTimeout(() => toast(lt), 2600); }   // les badges gagnés pendant la séance
   const ad = S.adapt || (S.adapt = {}), ids = $("fbIds").value.split(",").filter(Boolean), mult = {easy:1.04, ok:1, hard:0.9, pain:1}[kind];   // la hausse vient surtout des séries réussies ; « facile » ajoute un petit cran, « dur » freine
   ids.forEach(id=>{ ad[id] = Math.round(Math.max(0.6, Math.min(1.35, (ad[id] || 1) * mult)) * 100) / 100; });
   musProgress(kind); (S.fb || (S.fb = [])).push({t:Date.now(), k:kind}); if (kind !== "pain") S.endDay = dayKey(nowS());   /* la séance du jour est close, même arrêtée en route */ if (S.fb.length > 200) S.fb = S.fb.slice(-200);
@@ -537,7 +553,7 @@ function feedback(kind){ if (window._lateToast) { const lt = window._lateToast; 
     if (S.bday && S.bday.d === dayKey(nowS()) && P && P.builtin) { const k = wkKey(todayIdx()), o = pg().wk[k]; if (o && Object.keys(o).length) { (pg().wkPain || (pg().wkPain = {}))[k] = o; delete pg().wk[k]; } delete S.bday; } }
   sessRes = {}; S.ecoute = Date.now(); save(); $("fbDlg").close(); render(); window.scrollTo(0, 0);   // juste après : l’invitation à écouter le corps, sur Aujourd’hui
   if (sessVal && MS[sessVal] && st(sessVal).done) { const id = sessVal; sessVal = null; showTab("path"); goHere(id); if (window.A3 || typeof A3 !== "undefined") { try { A3.celebrate(); } catch(e){} } setTimeout(() => { toast("« " + MS[id].name + " » validée."); quick(id); }, 900); return; }
-  toast(kind === "easy" ? "Noté : ça monte." : kind === "hard" ? "Noté : on réduit." : kind === "pain" ? (S.painZone === "poignet" ? "Noté. " + (painState().again ? "Deuxième fois en 3 semaines : 7 jours" : "3 jours") + " sans appui sur les mains." : S.painZone === "epaule" || S.painZone === "coude" ? "Noté : " + (painState().days || 7) + " j sans un bras, planche, montées." : S.painZone === "jambe" ? "Noté : pas de grand écart pendant " + (painState().days || 3) + " jours, puis reprise douce." : "Noté : séances allégées.") + (painState().again ? " Ça revient : consulte un kiné." : "") : (sessPR ? "Nouveau record : " + num(sessPR[1]) + sessPR[2] + " en " + sessPR[0] + "." : "Séance enregistrée."));
+  toast(kind === "easy" ? "Noté : ça monte." : kind === "hard" ? "Noté : on réduit." : kind === "pain" ? (S.painZone === "poignet" ? "Noté. " + (painState().again ? "Deuxième fois en 3 semaines : 7 jours" : "3 jours") + " sans appui sur les mains." : S.painZone === "epaule" || S.painZone === "coude" ? "Noté : " + (painState().days || 7) + " j sans un bras, planche, montées." : S.painZone === "jambe" ? "Noté : pas de grand écart pendant " + (painState().days || 3) + " jours, puis reprise douce." : "Noté : séances allégées.") + (painState().again ? " Ça revient : consulte un kiné." : "") : (sessPR ? "Nouveau record : " + num(sessPR[1]) + sessPR[2] + " en " + sessPR[0] + "." : "Séance enregistrée.") + (musSt().say && kind !== "pain" ? " " + musSt().say : ""));
 }
 // Séance guidée : un seul toucher, puis l’app enchaîne décompte, série, repos et exercice suivant.
 // la séance du jour est figée dès la première série (guidée ou non) : une figure validée en route ne la recompose pas
@@ -545,7 +561,7 @@ function freezeDay(){ if (P && P.builtin && !(S.bday && S.bday.d === dayKey(nowS
 let sessVal = null;   // figure validée pendant la séance : fêtée à la fin, sur le parcours
 let sessPR = null;   // record battu pendant la séance, annoncé à la fin
 // les figures de la séance du jour (hors vérifications) : « Toi » et la prochaine victoire s’y posent d’abord
-function todayMs(){ try { return new Set(P && P.builtin ? pDay(todayIdx()).blocks.filter(b => b.ms && !b.confirm).map(b => b.ms) : []); } catch (e) { return new Set(); } }
+function todayMs(){ try { if (!P) pickP(); return new Set(P && P.builtin ? pDay(todayIdx()).blocks.filter(b => b.ms && !b.confirm).map(b => b.ms) : []); } catch (e) { return new Set(); } }
 function startGuided(){ delete S.endDay; sessVal = null; sessPR = null; sessRes = {}; sessT = 0; selDay = todayIdx(); sessT = Date.now(); voiceUnlock();
   freezeDay(); const nx = nextSet(); if (!nx) return; AUTO = true; openSet(nx[0], nx[1]); }
 // dernière série finie : on ferme et, en séance guidée, on demande le ressenti (il règle la charge suivante)
@@ -568,7 +584,7 @@ function nextSet(){
   else for (let b = 0; b < B.length; b++) for (let s = 0; s < B[b].sets.length; s++) if (vals[b + "-" + s] == null) return [b, s];
   return null;
 }
-function openSet(bi, si){ { const rb = $("sdRes"); if (rb) rb.hidden = true; }
+function openSet(bi, si){ cntOff(); { const rb = $("sdRes"); if (rb) rb.hidden = true; }
   sdStop(); if (selDay === todayIdx()) freezeDay(); $("sdNo").hidden = true; $("sdRedo").hidden = true; $("sdUndo").hidden = true; { const ub = ukGet("blk"); $("sdUndoB").hidden = !(ub && ub.bi === bi && ub.p === P.id + "|" + dayKey(nowS())); } oopsSync(); $("sdNote").hidden = true; $("sdSkip").hidden = !(P.builtin && selDay === todayIdx() && S.bday && S.bday.blocks[bi] && !S.bday.blocks[bi].confirm && !["miseEnRoute","poignets"].includes(S.bday.blocks[bi].dk));   /* jamais sur l’échauffement, les poignets, ni une vérification */
   const day = pDay(selDay), b = day.blocks[bi], s = b.sets[si], fx = fixed(s), tg = fx ? 0 : pTarget(b, s);
   sd = {bi, si, b, s, tg, fx, day, mode:"idle", side:1};
@@ -580,10 +596,14 @@ function openSet(bi, si){ { const rb = $("sdRes"); if (rb) rb.hidden = true; }
   const ck = $("sdClock"); ck.className = "clock";
   if (fx){
     const timed = s.dur != null;
-    $("sdS").textContent = nbsp((b.sets.length > 1 ? (day.circuit ? "Tour " : "Série ") + (si+1) + "/" + b.sets.length + ", " : (bi+1) + "/" + day.blocks.length + ", ") + fixTxt(b, s, day.scale) + (b.pnf ? ", PNF" : ""));
+    $("sdS").textContent = nbsp((b.mus ? (b.mus === "cardio" ? "Cardio, en plus · " : "Musculation, en plus · ") : "") + (b.sets.length > 1 ? (day.circuit ? "Tour " : "Série ") + (si+1) + "/" + b.sets.length + ", " : (bi+1) + "/" + day.blocks.length + ", ") + fixTxt(b, s, day.scale) + (b.pnf ? ", PNF" : ""));
+    if (b.mus && si === 0 && !day.blocks.slice(0, bi).some(x => x.mus) && sd && AUTO && window._musSaid !== dayKey(nowS())) { window._musSaid = dayKey(nowS()); toast("Tes figures sont faites. La suite est en plus : tu peux t’arrêter là."); }
     ck.style.display = timed ? "" : "none"; if (timed) ck.textContent = mmss(sRun(s, day.scale));
     $("sdReps").style.display = "none"; $("sdGo").style.display = ""; const essai = s.lab === "essai" && b.ms && MS[b.ms] && MS[b.ms].type === "check"; $("sdGo").textContent = timed ? "Démarrer" : essai ? "Réussi" : "Fait"; $("sdNo").hidden = !essai;
     $("sdHint").textContent = [b.pnf ? "PNF : contracte 6 s à moitié de ta force, relâche, puis gagne un peu d’amplitude." : "", b.note].filter(Boolean).join(" ");
+    // musculation : on note ce qu’on a vraiment fait (moins ou plus que prévu), c’est ce qui règle la suite
+    musCnt = null; cntOff(); if (b.mus && !timed) { musCnt = s.reps; const row = el("div","cntrow"), m = el("button","cntb","−"), n = el("b",null, String(musCnt)), p2 = el("button","cntb","+"); m.setAttribute("aria-label","Une répétition de moins"); p2.setAttribute("aria-label","Une répétition de plus");
+      const set = v => { musCnt = Math.max(0, Math.min(40, v)); n.textContent = String(musCnt); }; m.onclick = () => set(musCnt - 1); p2.onclick = () => set(musCnt + 1); row.append(m, n, el("span",null, "répétitions faites" + (s.sides ? ", par côté" : "")), p2); row.id = "sdCnt"; $("sdHint").after(row); }
   } else {
     $("sdS").textContent = nbsp((s.max ? "Essai " : "Série ") + (si+1) + "/" + b.sets.length + (s.pct ? ", " + s.pct + " %" : ""));
     const hold = b.kind === "hold";
@@ -664,7 +684,7 @@ function startRest(r, nx, title){
   const nb = nx && pDay(selDay).blocks[nx[0]];
   { const art = $("sdArt"); art.textContent = ""; if (nb) { if (nb.ms && MS[nb.ms]) { const sp = el("span","sp"); sp.dataset.pose = poseId(nb.ms); sp.dataset.anim = nb.ms; sp.dataset.lk = ""; sprPaint(sp, 110); art.append(sp); } else if (blockAnim(nb)) art.append(drSp(nb, 110)); } }   /* pendant le repos : ce qui vient ensuite, en mouvement */
   resAsk();
-  $("sdHint").textContent = nx ? "Ensuite : " + nb.name + (nb.sets.length > 1 ? ", " + (nx[1]+1) + "/" + nb.sets.length : "") : "C’était la dernière série du jour.";
+  cntOff(); $("sdHint").textContent = nx ? "Ensuite : " + nb.name + (nb.sets.length > 1 ? ", " + (nx[1]+1) + "/" + nb.sets.length : "") : "C’était la dernière série du jour.";
   say(nx ? "Repos, " + secSay(r.rest) + ". Ensuite : " + (nx[0] === sd.bi ? "série " + (nx[1]+1) + " sur " + nb.sets.length : nb.name) + "." : "C’était la dernière série.");
   let warned = r.rest < 25;
   const tick = () => { end += pzShift(); const left = (end - Date.now())/1000;
@@ -722,7 +742,7 @@ $("sdGo").onclick = async e => {
   const ck = $("sdClock");
   if (sd.mode === "rest") { sdStop(); if (sd.next) openSet(sd.next[0], sd.next[1]); else { const was = AUTO; $("sd").close(); if (was) endSession(); } return; }
   if (sd.fx){
-    if (sd.s.dur == null) { if (sd.s.lab === "essai") chkTry(true); saveFixed(); return; }
+    if (sd.s.dur == null) { if (sd.s.lab === "essai") chkTry(true); saveFixed(sd.b.mus && musCnt != null ? musCnt : undefined); return; }
     if (sd.mode === "idle") { keepAwake(sdKeep); runFixed(); }
     else { clearInterval(sdTimer); sdTimer = null; if (sd.s.sides && sd.side === 1) { sd.side = 2; runFixed(); } else saveFixed(); }
     return;
