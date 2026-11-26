@@ -64,8 +64,19 @@ function fitTime(blocks, mins){
     const mx = blocks.filter(b => b.ms && !b.confirm && !FREE(MS[b.ms]) && b.sets.filter(s => s.max).length > (b.ms === "pl_1leg" ? 4 : /^pl_/.test(b.ms) ? (mins <= 30 ? 2 : 3) : MS[b.ms].sec === "onearm" ? 4 : SIDED.has(b.ms) ? 2 : 1)).slice(-1)[0]; if (mx) { const k = SIDED.has(mx.ms) ? 2 : 1; for (let q = 0; q < k; q++) mx.sets.splice(mx.sets.findIndex(s => s.max), 1); continue; }
     // dernier recours : l’équilibre descend à 6 essais
     { const two = b => SIDED.has(b.ms) || MS[b.ms].sec === "onearm", att = blocks.filter(b => b.ms && FREE(MS[b.ms]) && b.sets.length > (MS[b.ms].sec === "onearm" ? 12 : two(b) ? 7 : 6))[0]; if (att) { att.sets.splice(-(two(att) ? 2 : 1), two(att) ? 2 : 1); continue; } }
+    // budget réel : si ça déborde encore, on enlève dans l’ordre ce qui compte le moins aujourd’hui — la séance annoncée 30 min doit tenir en 30 min
+    { const drop = test => { const k = blocks.findIndex(test); if (k < 0) return false; blocks.splice(k, 1); return true; }, trim = (test, min) => { const b = blocks.find(x => test(x) && x.sets.length > min); if (!b) return false; b.sets.pop(); return true; };
+      if (drop(b => /, souplesse active$/.test(b.name))) continue;                       // la souplesse active se fera un jour de récup
+      if (drop(b => /, entretien$/.test(b.name))) continue;                               // l’entretien d’une figure acquise attendra
+      if (blocks.filter(b => b.confirm).length > 1 && drop(b => b.confirm && !SAFE.has(b.ms))) continue;   // une seule vérification par séance, la sortie de secours d’abord
+      if (blocks.filter(b => b.confirm).length > 1) { const k = blocks.map(b => !!b.confirm).lastIndexOf(true); blocks.splice(k, 1); continue; }
+      if (trim(b => b.tag === "bic", 0) || trim(b => b.tag === "bent", 2) || trim(b => b.tag === "anta", 1)) continue;
+      if (trim(b => b.ms && !b.confirm && FREE(MS[b.ms]), 4)) continue;                    // l’équilibre : 4 essais au moins
+      if (drop(b => b.tag === "anta")) continue;
+      if (blocks.some(b => b.ms && !b.confirm && HEAVY(b.ms)) && drop(b => b.confirm)) continue;   // jour de force chargé : la vérification passe à demain
+      if (trim(b => b.tag === "bent", 1)) continue; }
     break; }
-  return blocks;
+  return blocks.filter(b => b.sets.length);   // un bloc vidé par le budget disparaît
 }
 // repos entre séries de planche : il augmente avec la difficulté
 // repos entre les séries de travail d’une figure : la séance l’applique, le plan de la fiche l’annonce
@@ -170,9 +181,13 @@ function builtinBlocks(){
   // préparation ciblée, juste après les poignets et jamais coupée : épaules en extension avant la manna, biceps et appui penché avant la planche
   const prepB = (k, n, v) => { const b = drillBlock(k, false); b.sets = b.sets.slice(0, n); if (v) b.sets.forEach(s => { if (s.dur) s.dur = v; }); b.keep = true; b.name += ", préparation"; return b; };
   const prep = frag("poignet") ? [prepB("ironWrist", 2)] : []; if (next.some(id => /^pr_(manna|vsitH|extSup)|^ul_c3|^ul_full/.test(id))) { const e = prepB("extEp", 2, frag("epaule") ? 20 : 0); if (frag("epaule")) e.how += " Épaules fragiles : mains sur un banc, amplitude réduite."; prep.push(e); }
-  if (next.some(id => /^pl_/.test(id))) prep.push(prepB("lean", 2, 15), prepB("biceps", next.some(id => /^pl_(straddle|strNar|half|full)/.test(id)) ? 3 : 2));
+  // but planche, encore sur ses bases (pompes, dips, appui) : un premier contact léger avec l’appui penché, pour que chaque séance touche à la planche
+  if (!next.some(id => /^pl_/.test(id)) && goalOf().ms.includes("pl_lean") && !st("pl_lean").done && st("fd_pushInc").done && !pain && !tired && next.concat(confIds).some(id => plPre.has(id))) { const b = prepB("lean", 2, 10); b.name = DRILLS.lean.name + ", premier contact avec la planche"; prep.push(b); }
+  const post = [];   // après les figures : le renforcement, pour que les tentatives se fassent à frais
+  if (next.some(id => /^pl_/.test(id))) { prep.push(prepB("lean", 2, 15), prepB("biceps", 1));
+    const more = drillBlock("biceps", false); more.sets = more.sets.slice(0, next.some(id => /^pl_(straddle|strNar|half|full)/.test(id)) ? 2 : 1); more.keep = true; more.tag = "bic"; post.push(more); }
   // force bras pliés, jamais coupée les jours de planche dès le tuck : pompes pseudo-planche (ou dips lestés) — c’est elle qui porte la planche
-  if (next.some(id => /^pl_/.test(id) && !/^pl_(lean|ppp|protr|lean2|tuckP)$/.test(id))) { const k = (S.equip || {}).kg && st("fd_dips").done ? "dipsW" : "pseudo"; if (DRILLS[k]) { const b = drillBlock(k, false); b.sets = b.sets.slice(0, 3); b.keep = true; prep.push(b); } }
+  if (next.some(id => /^pl_/.test(id) && !/^pl_(lean|ppp|protr|lean2|tuckP)$/.test(id))) { const k = (S.equip || {}).kg && st("fd_dips").done ? "dipsW" : "pseudo"; if (DRILLS[k]) { const b = drillBlock(k, false); b.sets = b.sets.slice(0, 3); b.keep = true; b.tag = "bent"; post.unshift(b); } }
   // antagonistes, les jours de force : tirage et, en alternance, rotateurs externes ou extenseurs du poignet (à l’élastique)
   const anta = next.some(FORCE) && !pain ? ((S.equip || {}).band ? ["tirage", dn % 2 ? "rotext" : "extpoig"] : ["rowTable"])   /* sans élastique : le tirage se fait sous une table */.map(k => { const b = drillBlock(k, mins <= 30); b.keep = true; return b; }) : [];
   // entretien : une figure validée laissée plus de 10 jours revient pour 2 essais à 70 % (l’équilibre droit, puis la plus récente de chaque discipline)
@@ -181,7 +196,7 @@ function builtinBlocks(){
     const id = pool.filter(id => !(S.confirm || []).includes(id) && Date.now() - lastK(id) > 10 * 864e5).sort((a, b) => lastK(a) - lastK(b))[0];
     if (id) { const m = MS[id]; keepUp.push({name:m.name + ", entretien", kind:"hold", how:"Figure acquise : deux essais calmes pour l’entretenir. " + m.desc, keep:true, sets:Array.from({length:2}, () => ({dur:Math.max(3, Math.round(m.target * 0.7)), rest:60}))}); } }
   const BAD = armPain ? new Set(["lean","pseudo","dipsW","pushW","bandpl","oawall","oashrug","appuiArr","extEp","protrac","biceps"]) : new Set();
-  return fitTime([Object.assign(drillBlock("miseEnRoute", false), {keep:true}), drillBlock("poignets", (pain || wristDone) && !frag("poignet"))].concat(prep, keepUp, conf, blocks, drs.filter(k => !BAD.has(k) && !prep.some(p => p.dk === k)).map(k=>drillBlock(k, pain || deload)), anta, mob, [romActive(next, PS)].filter(Boolean)), deload ? Math.max(10, Math.round(mins * 0.6)) : mins);
+  return fitTime([Object.assign(drillBlock("miseEnRoute", false), {keep:true}), drillBlock("poignets", (pain || wristDone) && !frag("poignet"))].concat(prep, keepUp, conf, blocks, post.filter(b => !BAD.has(b.dk)), drs.filter(k => !BAD.has(k) && !prep.some(p => p.dk === k) && !post.some(p => p.dk === k)).map(k=>drillBlock(k, pain || deload)), anta.map(b => Object.assign(b, {tag:"anta"})), mob, [romActive(next, PS)].filter(Boolean)), deload ? Math.max(10, Math.round(mins * 0.6)) : mins);
 }
 const PGROUPS = [
   ["Parcours", id => id === "equilibre"],
@@ -305,10 +320,10 @@ function renderSess(){
   const head = el("div","block"); head.style.border = "0"; box.append(head);
   const passForm = () => { const w = el("div");
     w.append(el("div","mut","Tes programmes (planche, étirements) ne sont pas encore sur cet appareil. Saisis ta phrase d’accès : ils seront téléchargés et gardés sur ce téléphone."));
-    const f = el("form"), inp = el("input"), msg = el("div","mut"), b = el("button","btn","Charger mes programmes");
+    const f = el("form"), inp = el("input"), msg = el("div","mut"), b = el("button","btn","Charger mes programmes"); inp.placeholder = "Ta phrase d’accès";
     inp.type = "text"; inp.autocapitalize = "none"; inp.autocomplete = "off"; inp.spellcheck = false; inp.setAttribute("aria-label","Phrase d’accès aux programmes"); inp.className = "pass";
     b.type = "submit"; msg.style.marginTop = "10px";
-    f.onsubmit = async e => { e.preventDefault(); const pass = normPass(inp.value); if (!pass) return;
+    f.onsubmit = async e => { e.preventDefault(); const pass = normPass(inp.value); if (!pass) { msg.textContent = "Écris d’abord ta phrase d’accès. Sans phrase, l’appli compose tes séances elle-même : rien ne manque."; inp.focus(); return; }
       b.disabled = true; msg.textContent = "Chargement…";
       const r = await loadRemote(pass); b.disabled = false;
       if (r === "ok" && Object.keys(PS).length) { save(); render(); }
@@ -491,7 +506,7 @@ function openSet(bi, si){ { const rb = $("sdRes"); if (rb) rb.hidden = true; }
       $("sdReps").classList.toggle("typing", !t0); }   /* un nombre d’un toucher ; le clavier seulement si on le demande */
     $("sdGo").style.display = hold ? "" : "none"; $("sdGo").textContent = "Démarrer";
     // tenue libre : impossible de toucher Stop la tête en bas, alors on peut noter sa tenue après coup
-    if (hold) { const q = $("sdNoteQ"), T = tg || 10; q.textContent = ""; if (b.ms && MS[b.ms] && !FREE(MS[b.ms]) && !/^(oa_|in_|b[12]_|st_)/.test(b.ms)) {} else [...new Set([0.3, 0.5, 0.75, 1, 1.25, 1.5].map(k => Math.max(1, Math.round(T * k))))].forEach(n => { const bq = el("button","src", n + " s"); bq.setAttribute("aria-label", "Tenue de " + n + " secondes"); bq.onclick = () => { clearInterval(sdTimer); sdTimer = null; saveSet(n); }; q.append(bq); }); }   /* les durées n’apparaissent qu’une fois le chrono lancé */
+    if (hold) { const q = $("sdNoteQ"), T = tg || 10; q.textContent = ""; if (b.ms && /^fd_/.test(b.ms)) {} else [...new Set([0.3, 0.5, 0.75, 1, 1.25, 1.5].map(k => Math.max(1, Math.round(T * k))))].forEach(n => { const bq = el("button","src", n + " s"); bq.setAttribute("aria-label", "Tenue de " + n + " secondes"); bq.onclick = () => { clearInterval(sdTimer); sdTimer = null; saveSet(n); }; q.append(bq); }); }   /* les durées n’apparaissent qu’une fois le chrono lancé */
     $("sdHint").textContent = tg ? "Cible : " + tg + unit(b) + (s.pct && s.pct < 100 ? " (" + s.pct + " % de ton record)" : s.pct ? ", ton record ou mieux" : "")
       : "Premier passage : fais ton maximum propre, il servira de référence.";
     if (b.note) $("sdHint").textContent += " " + b.note;
@@ -534,6 +549,9 @@ function saveFixed(v){
   if (b.confirm && (S.confirm || []).includes(b.ms) && b.sets.every((_,i)=>wkGet(selDay)[sd.bi + "-" + i] != null)) {
     const okN = b.sets.filter((_,i)=>wkGet(selDay)[sd.bi + "-" + i] > 0).length; S.confirm = (S.confirm || []).filter(x=>x !== b.ms);
     if (okN >= 2) { confirmUp(b.ms); toast("« " + MS[b.ms].name + " » confirmée."); } else { st(b.ms).done = false; st(b.ms).best = 0; st(b.ms).b0 = null; unDeclare(b.ms); toast("« " + MS[b.ms].name + " » pas encore confirmée : elle revient dans ton parcours."); } }
+  // essais « réussi / pas encore » : trois « pas encore » de suite, et le bloc s’arrête là pour aujourd’hui (personne ne s’impose huit échecs)
+  if (s.lab === "essai" && val === 0 && !b.confirm && S.bday && S.bday.blocks[sd.bi]) { const vals = wkGet(selDay); let miss = 0; for (let i = si; i >= 0 && vals[sd.bi + "-" + i] === 0; i--) miss++;
+    if (miss >= 3 && b.sets.length > si + 1) { S.bday.blocks[sd.bi].sets = S.bday.blocks[sd.bi].sets.slice(0, si + 1); save(); toast("On s’arrête là pour cette figure aujourd’hui : elle reviendra, et les exercices autour la préparent."); } }
   const nx = nextSet();
   if (nx && AUTO && s.rest && nx[0] === sd.bi) { save(); render(); startRest(s, nx, v === 0 ? "Pas encore : l’essai compte quand même" : "Fait"); return; }
   if (!nx) S.log.push({t:Date.now(), id:"pg:" + P.name + (day.name ? ", " + day.name : ""), k:"check", v:true, pr:false});
@@ -544,7 +562,7 @@ function saveFixed(v){
 // la réserve : ce qu’il restait après une série de travail réussie (rien, un peu, beaucoup) ; la micro-intelligence s’en sert
 function resAsk(){ const box = $("sdRes"); if (!box) return; box.textContent = ""; const l = S.log[S.log.length - 1];
   if (!l || !l.m || !l.g || l.mx || typeof l.v !== "number" || l.v < l.g * 0.95 || Date.now() - l.t > 120e3) { box.hidden = true; return; }
-  box.append(el("div","mut", l.ty === "hold" || (MS[l.m] && MS[l.m].type === "hold") ? "Tu aurais pu tenir encore ?" : "Tu aurais pu en faire encore ?"), chipRow([[0,"Non, c’était tout"],[1,"1 ou 2"],[2,"Bien plus"]], k => l.rir === k, k => { l.rir = k; save(); })); box.hidden = false; }
+  box.append(el("div","mut", l.ty === "hold" || (MS[l.m] && MS[l.m].type === "hold") ? "Tu aurais pu tenir encore ?" : "Tu aurais pu en faire encore ?"), chipRow(l.ty === "hold" || (MS[l.m] && MS[l.m].type === "hold") ? [[0,"Non, c’était tout"],[1,"Quelques secondes"],[2,"Bien plus"]] : [[0,"Non, c’était tout"],[1,"1 ou 2"],[2,"Bien plus"]], k => l.rir === k, k => { l.rir = k; save(); })); box.hidden = false; }
 function startRest(r, nx, title){
   let end = Date.now() + r.rest*1000, done = false; const ck = $("sdClock");
   sd.mode = "rest"; sd.next = nx; $("sdNo").hidden = true; $("sdRedo").hidden = true; $("sdNote").hidden = true; $("sdUndo").hidden = !undoList().length; { const ub = ukGet("blk"); $("sdUndoB").hidden = !(ub && ub.bi === sd.bi); } oopsSync();

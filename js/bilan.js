@@ -32,7 +32,7 @@ const SAFE = new Set(["fd_roue","st_bail30","st_bailc2w"]);
 const PL_GOALS = [["min","Tenir sur les mains","in_str60"],["planche","La full planche","pl_full"],["oahs","Tenir sur un bras","oa_oahs"],["press","Monter en force : stalder, manna","pr_stalder"],["both","Tout : le combo ultime","ul_full"]];
 function plGoal(){ const box = $("plBody"); box.textContent = ""; box.append(el("div","lab","Ton but"), el("h2",null,"Qu’est-ce qui te fait envie ?"));
   const g = el("div","plgoal");
-  PL_GOALS.forEach(([k, name, fig]) => { const b = el("button","plg" + ((S.goal || "both") === k ? " on" : "")), sp = el("span","sp"); sp.dataset.pose = poseId(fig); sp.dataset.anim = fig; sp.dataset.lk = ""; sprPaint(sp, 56);
+  PL_GOALS.forEach(([k, name, fig]) => { const b = el("button","plg"), sp = el("span","sp");   /* aucun but présélectionné */ sp.dataset.pose = poseId(fig); sp.dataset.anim = fig; sp.dataset.lk = ""; sprPaint(sp, 56);
     b.append(sp, el("b",null,name)); b.onclick = () => { S.goal = k === "both" ? null : k; save(); const gs = $("goalSel"); if (gs) gs.value = k; plHs(); }; g.append(b); });
   box.append(g, el("p","mut","Tu pourras changer d’avis dans le Profil.")); }
 // une question d’aiguillage : qui tient déjà l’équilibre sans mur saute les fondations (elles seront vérifiées en séance)
@@ -43,10 +43,12 @@ function plHs(){ const box = $("plBody"); box.textContent = ""; const art = el("
   opt("15 s ou plus", () => { [...reqsOf("b2_str15"), "b2_str15"].forEach(r => { const x = st(r); if (x.done || MS[r].alt) return; x.done = true; if (MS[r].target) x.best = Math.max(x.best, MS[r].target); (S.confirm || (S.confirm = [])).push(r); }); save(); plStep(); });
   box.append(row, el("p","mut","Si tu tiens 15 s, les étapes d’avant sont comptées comme acquises : la séance les vérifiera.")); }
 // ta souplesse : trois repères, une touche chacun ; elle guide les étirements et compte pour la montée en force (facultatif)
-function plRom(){ const box = $("plBody"), pick = {}; box.textContent = ""; box.append(el("div","lab","Ta souplesse"), el("h2",null,"Où en es-tu ?"), el("p","mut","Une touche par repère, sans t’échauffer : c’est une première idée. Tu pourras mesurer plus juste dans le Profil."));
-  ["pike","pancake","epaules"].forEach(id => { const r = ROMI[id]; if (!r) return; box.append(el("div","lab", r.name + (r.yoga ? " · " + r.yoga : "")), chipRow(r.lv.map((t, k) => [k, t]), k => pick[id] === k, k => { pick[id] = k; }, "romch")); });
-  const ok = el("button","btn","Continuer"); ok.onclick = () => { const R = S.rom || (S.rom = {}); Object.entries(pick).forEach(([id, v]) => (R[id] || (R[id] = [])).push({t:Date.now(), v})); save(); plStep(); };
-  box.append(ok); }
+function plRom(k){ k = k || 0; const ids = ["pike","pancake","epaules"].filter(id => ROMI[id]), box = $("plBody"); if (k >= ids.length) return plStep(); const r = ROMI[ids[k]]; box.textContent = "";
+  const art = el("div","plart"); art.append(romSp(r, 130));
+  box.append(el("div","lab","Ta souplesse, " + (k + 1) + " sur " + ids.length), el("h2",null, r.name), art, el("p","mut", r.how));
+  const row = el("div","chips romch"); r.lv.forEach((t, v) => { const b = el("button","chip", t); b.onclick = () => { const R = S.rom || (S.rom = {}); (R[r.id] || (R[r.id] = [])).push({t:Date.now(), v}); save(); plRom(k + 1); }; row.append(b); });
+  const skip = el("button","lnk", k ? "Passer celui-ci" : "Passer la souplesse"); skip.onclick = () => k ? plRom(k + 1) : plStep();
+  box.append(el("div","mut","Où arrives-tu, sans forcer ?"), row, skip); $("plDlg").scrollTop = 0; }
 // un même effort à plusieurs durées (équilibre droit 15, 40, 60 s) : une seule question, la réponse valide ce qu’elle couvre
 const HOLD_FAM = [["b2_str15","in_str40","in_str60"]];
 // déjà avancé : des figures phares à cocher d’un coup, leurs étapes d’avant comptent comme acquises (vérifiées en séance)

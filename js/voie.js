@@ -143,7 +143,7 @@ function tmOpen(m, on){
   const blk = el("div","qkblock"); blk.append(el("b",null, on ? "La mission" : "Après " + need.join(" et ")), el("p",null, on ? m.act : (need.length > 1 ? "Elle s’ouvrira quand ces missions seront faites. " : "Elle s’ouvrira quand cette mission sera faite. ") + "En attendant : " + lc1(m.act))); box.append(blk);
   { const le = tmLecon(m); if (le) box.append(le); }
   if (on) { const q = el("p","vq",m.q), ta = el("textarea","vta"); ta.rows = 4; ta.value = done ? done.a : ""; ta.placeholder = "Deux ou trois phrases : ce que tu as fait, ce que tu en retiens."; ta.setAttribute("aria-label", m.q);
-    const ok = el("button","btn", done ? "Mettre à jour" : "Mission faite"); ok.onclick = () => { const a = ta.value.trim(); if (a.length < 40) { toast("Deux phrases, pour t’en souvenir."); return; } (S.tm || (S.tm = {}))[m.id] = {t:Date.now(), a}; save(); $("qkDlg").close(); vForce(); toast("Mission « " + m.name + " » faite."); };
+    const ok = el("button","btn", done ? "Mettre à jour" : "Mission faite"); ok.onclick = () => { const a = ta.value.trim(); if (a.length < 40) { ok.textContent = "Écris d’abord deux phrases ci-dessus"; ta.focus(); setTimeout(() => { ok.textContent = done ? "Mettre à jour" : "Mission faite"; }, 2500); return; } (S.tm || (S.tm = {}))[m.id] = {t:Date.now(), a}; save(); $("qkDlg").close(); vForce(); toast("Mission « " + m.name + " » faite."); };
     box.append(q, ta, ok);
     if (done) { const u = el("button","btn line vre","Retirer"); u.onclick = () => { delete S.tm[m.id]; save(); $("qkDlg").close(); vForce(); }; box.append(u); } }
   $("qkT").textContent = m.name; const qd = $("qkDlg"); qd.classList.add("sqd"); if (!qd.open) qd.showModal(); qd.scrollTop = 0; qd.onscroll = null;

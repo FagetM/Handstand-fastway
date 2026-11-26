@@ -207,7 +207,7 @@ const BADGES = [
   {id:"e10", g:"Souple", name:"Dix séances d’étirements", desc:"Terminer dix séances d’étirements.", max:10, cur:c=>c.stretch},
   ...TREE.filter(s=>s.ms.length).map((s,i)=>({id:"sec_" + s.id, g:String(i+1).padStart(2,"0"), name:s.name, desc:"Valider toutes les figures de la branche « " + s.name + " ».", max:s.ms.filter(m=>!m.alt).length, cur:()=>doneIn(s.ms.filter(m=>!m.alt).map(m=>m.id))})),
   {id:"sq8", g:"Traverse", name:"Chemins de traverse", desc:"Réussir 8 quêtes annexes du parcours.", max:8, cur:()=>Object.keys(S.sq || {}).length},
-  ...GOALS.filter(g=>g.id !== "all").map(g=>({id:"goal_" + g.id, g:"Quête", name:g.name, desc:"Terminer la quête « " + g.name + " ».", max:g.ms.length, cur:()=>doneIn(g.ms)})),
+  ...GOALS.filter(g=>g.id !== "all").map(g=>({id:"goal_" + g.id, g:"Quête", name:g.name, desc:"Terminer la quête « " + g.name + " ».", max:g.ms.filter(id=>!eqSkip(id)).length, cur:()=>g.ms.filter(id=>!eqSkip(id) && st(id).done).length})),   /* ce que ton matériel fait sauter ne compte ni pour ni contre */
 ];
 function stats(){ const k = (window._sv || 0) + "|" + S.log.length + "|" + dayKey(Date.now()); if (stats.k !== k) { stats.k = k; stats.v = statsCalc(); } return stats.v; }
 function statsCalc(){

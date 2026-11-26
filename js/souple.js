@@ -15,7 +15,7 @@ const ROM = [
   {id:"pont", name:"Pont", yoga:"Ūrdhva Dhanurāsana", how:"Pont sur les mains, bras tendus, épaules au-dessus des poignets : rapproche les mains des talons.",
     lv:["Pont bras pliés","Pont bras tendus","Mains à 40 cm des talons","Mains à 20 cm","Mains aux talons"], act:"epAct", pas:["pont"], an:"z_bridge", back:true, hands:true, sh:true, for:["ultime"]},
   {id:"ext", name:"Épaules en extension", yoga:"Pūrvottānāsana", how:"Debout, mains jointes dans le dos, bras tendus : penche-toi en avant et laisse les mains monter vers le plafond.",
-    lv:["Mains au bas du dos","Bras à 45°","Bras à l’horizontale","Bras au-dessus de la tête"], act:"extEp", pas:["extEp"], an:"dr_extEp", hands:true, sh:true, for:["manna"]},
+    lv:["Mains au bas du dos","Bras à 45° derrière toi","Bras à l’horizontale derrière toi","Bras à la verticale, buste penché"], act:"extEp", pas:["extEp"], an:"dr_extEp", hands:true, sh:true, for:["manna"]},
   {id:"poignets", name:"Poignets en extension", yoga:"", how:"À genoux, paumes à plat, doigts vers l’avant, bras tendus : avance les épaules au-delà des mains sans décoller les paumes.",
     lv:["Épaules au-dessus des mains","Épaules 5 cm devant","Épaules 10 cm devant","Épaules 15 cm devant"], act:"poignetsAct", pas:["poignetsExt"], an:"z_poigF", hands:true, for:["planche","onearm","low"]},
 ];

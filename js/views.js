@@ -163,9 +163,9 @@ function render(){
       if (lock) c.append(icon("lock","lki")); c.append(all[id].name); c.setAttribute("aria-pressed", P.id === id); if (lock) c.setAttribute("aria-label", all[id].name + ", verrouillé");
       c.onclick = () => { if (lock) { toast("« " + all[id].name + " » s’ouvre après : " + lock); return; } pg().cur = id; save(); render(); }; chips.append(c); }); nc.append(chips);
     // météo du corps : comment tu te sens aujourd’hui ? (règle la séance d’équilibre)
-    if (P.builtin && dn && dn < tot) { const md = MOODS.find(x => x[0] === moodToday()); delete S.moodEdit; nc.append(el("div","moodset", (S.mins || 30) + " min" + (md ? ", " + md[1] : "") + ", séance en cours")); }   /* séance commencée : on ne change plus la durée ni l’humeur */
-    else if (P.builtin && moodToday() && !S.moodEdit) { const mk = moodToday(), md = MOODS.find(x => x[0] === mk), mb = el("button","moodset"); mb.textContent = nbsp((S.mins || 30) + " min, " + md[1] + ", changer"); mb.onclick = () => { S.moodEdit = 1; render(); }; nc.append(mb); }
-    else if (P.builtin && !S.moodEdit) { const mb = el("button","moodset"); mb.textContent = nbsp((S.mins || 30) + " min · comment tu te sens ? ▾"); mb.onclick = () => { S.moodEdit = 1; render(); }; nc.append(mb); }   /* rien à décider pour démarrer : réglable d’une touche */
+    if (P.builtin && dn && dn < tot) { const md = MOODS.find(x => x[0] === moodToday()); delete S.moodEdit; nc.append(el("div","moodset", "Séance en cours" + (md ? ", " + md[1] : ""))); }   /* séance commencée : on ne change plus la durée ni l’humeur */
+    else if (P.builtin && moodToday() && !S.moodEdit) { const mk = moodToday(), md = MOODS.find(x => x[0] === mk), mb = el("button","moodset"); mb.textContent = nbsp("Réglage " + (S.mins || 30) + " min, " + md[1] + ", changer"); mb.onclick = () => { S.moodEdit = 1; render(); }; nc.append(mb); }
+    else if (P.builtin && !S.moodEdit) { const mb = el("button","moodset"); mb.textContent = nbsp("Réglage " + (S.mins || 30) + " min · comment tu te sens ? ▾"); mb.onclick = () => { S.moodEdit = 1; render(); }; nc.append(mb); }   /* rien à décider pour démarrer : réglable d’une touche */
     else if (P.builtin) { const mw = el("div","mood"), mk = moodToday(); mw.append(el("span",null,"Aujourd’hui, je suis…"));
       MOODS.forEach(([k, lab, ico]) => { const b = el("button", mk === k ? "on" : ""); b.append(el("b",null,lab)); b.setAttribute("aria-pressed", mk === k); b.onclick = () => { delete S.moodEdit; setMood(k); }; mw.append(b); });
       nc.append(mw);
