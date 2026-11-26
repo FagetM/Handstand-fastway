@@ -49,7 +49,8 @@ function renderSouple(){
   box.append(el("h2",null,"Ma souplesse"), el("p","mut","Touche un repère pour le mesurer."));
   ROM.forEach(r => { const k = romLv(r.id), b = el("button","romrow"), dots = el("span","romdots");
     r.lv.forEach((_, j) => dots.append(el("i", j <= k ? "on" : ""))); dots.setAttribute("aria-hidden","true");
-    const tx = el("span","romn"); tx.append(el("b",null,r.name), el("span","mut", k < 0 ? "À mesurer" : r.lv[k]));
+    const last = romLog(r.id).slice(-1)[0], both = r.sides && last && last.g != null ? "Gauche : " + lc1(r.lv[last.g]) + " · droite : " + lc1(r.lv[last.d]) : null;   // les deux côtés, pas seulement le plus raide
+    const tx = el("span","romn"); tx.append(el("b",null,r.name), el("span","mut", k < 0 ? "À mesurer" : both || r.lv[k]));
     b.append(romSp(r, 64), tx, dots); b.setAttribute("aria-label", r.name + (k < 0 ? ", pas encore mesuré" : ", palier " + (k + 1) + " sur " + r.lv.length + " : " + r.lv[k]) + ". Mesurer"); b.onclick = () => romOpen(r.id); box.append(b); });
 }
 // Bilan du cycle : ce qui a bougé depuis la mesure d’avant

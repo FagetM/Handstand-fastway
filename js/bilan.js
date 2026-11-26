@@ -76,6 +76,7 @@ function plStep(){
   const m = MS[id], L = lvls(m), art = el("div","plart"), sp = el("span","sp"); sp.dataset.pose = poseId(id); sp.dataset.anim = id; sp.dataset.lk = ""; sprPaint(sp, 150); art.append(sp);
   box.append(el("div","lab", "Question " + (++plN) + ", " + SEC[m.sec].name), el("h2",null, m.name), art);
   { const stop = el("button","lnk plstop","C’est bon, je m’arrête là"); stop.onclick = () => { goalOf().ms.forEach(x => plSkip.add(x)); plStep(); }; box.append(stop); }   // le reste se découvrira en séance
+  { const gl = glossOf(m); if (gl) box.append(el("p","mut gloss", gl)); }
   if (m.desc) { const d = el("p","mut"), qb = el("button","qhelp","?"); qb.setAttribute("aria-label","C’est quoi ?"); qb.onclick = () => { d.textContent = m.desc; qb.remove(); }; box.querySelector("h2").append(" ", qb); box.append(d); }
   const yes = () => { const x = st(id); x.done = true; if (m.target) x.best = Math.max(x.best, m.target); if (SAFE.has(id) || FORCE(id) || (m.sec !== "base" && m.type !== "check")) (S.confirm || (S.confirm = [])).push(id); save(); plStep(); };
   const no = (v) => { if (v) { const x = st(id); x.best = Math.max(x.best, v); } else plMiss[m.sec] = (plMiss[m.sec] || 0) + 1; plSkip.add(id); save(); plStep(); };

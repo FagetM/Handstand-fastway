@@ -138,6 +138,7 @@ const SKY_LINES = [
 // les figures phares : celles que tout gymnaste nomme, les portes vers une autre ligne, et le bout de chaque ligne
 const SKY_MAJ = new Set(["fd_dips","st_bail30","b1_free5","in_str60","in_tuck","in_toes7","oa_flaghoriz","oa_sidehold","oa_finger1","oa_oahs","oa_oahs10","oa_switch","pl_lean2","pl_tuck","pl_adv",
   "pl_straddle","pl_half","pl_full","pl_press","pr_stradLift","pr_straddle","pr_pike","pr_lsit","pr_vsitC","pr_stalder","pr_lsitHs","pr_manna","lo_qdr","ul_c1","ul_c2","ul_c3","ul_full"]);
+const SKY_AFTER = {"Manna":"pr_stalder"};   // lignes dont la première étoile se place à la hauteur d’une figure d’une autre ligne
 // ordre de marche dans une ligne : chaque figure après ses prérequis de la même ligne
 const skyOrder = ids => { const set = new Set(ids), out = [], seen = new Set(), go = id => { if (seen.has(id)) return; seen.add(id); (MS[id].req || []).filter(r => set.has(r)).forEach(go); out.push(id); }; ids.forEach(go); return out; };
 function skyLayout(){
@@ -155,7 +156,7 @@ function skyLayout(){
   const group = (sid, cx, by, fan) => { const ls = G[sid][2], n = ls.length; let top = by;
     // une ligne qui s’appuie sur une autre ligne du même massif démarre plus haut : à mi-hauteur de ce qu’elle demande, pour garder la carte compacte
     ls.forEach(([lname, ids], i) => { const off = i - (n - 1) / 2, first = skyOrder(ids)[0], rq = (MS[first].req || []).filter(r => pos[r] && line[r] && line[r].sid === sid && !line[r].sat).map(r => pos[r][1]);
-      const b0 = rq.length ? by - (by - Math.min(...rq)) * 0.55 - 40 : by; top = Math.min(top, strand(sid, lname, ids, cx + off * GAP, b0, off * fan)); });
+      const after = SKY_AFTER[lname] && pos[SKY_AFTER[lname]], b0 = after ? after[1] : rq.length ? by - (by - Math.min(...rq)) * 0.55 - 40 : by; top = Math.min(top, strand(sid, lname, ids, cx + off * GAP, b0, off * fan)); });   // la manna démarre à la hauteur du stalder : elle est plus dure
     return (groups[sid] = {sid, name:G[sid][1], cx, by, top, half:(n - 1) / 2 * GAP + 60}); };
   // en bas le tronc commun et le sol à côté ; au-dessus du carrefour, les trois disciplines ; au sommet, le combo
   const T = group("trunk", 0, 0, 0); group("low", -T.half - 120, 0, 0);

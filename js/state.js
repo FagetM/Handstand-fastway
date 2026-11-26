@@ -143,6 +143,13 @@ const ICON = {
 const icon = (name, cls) => { const s = el("span", cls); s.innerHTML = ICON[name]; return s; };
 const num = v => (Math.round(v*10)/10).toLocaleString("fr-FR");
 const fmt = (m, v) => m.type === "hold" ? num(v) + "\u00a0s" : v + "\u00a0rép.";
+// les mots de gym, dits en clair là où ils apparaissent (les noms des figures ne changent pas)
+const GLOSS = [[/roue/i,"La roue de gymnastique, sur le côté (pas le pont du yoga)."],[/advanced tuck/i,"Advanced tuck : groupé, dos à plat, genoux qui s’éloignent de la poitrine."],[/tuck/i,"Tuck : groupé, genoux contre la poitrine."],
+  [/straddle/i,"Straddle : jambes tendues écartées."],[/half-lay/i,"Half-lay : genoux pliés, cuisses dans l’axe du corps."],[/frog/i,"Frog : genoux posés sur les bras."],[/lean/i,"Lean : en appui, les épaules avancent devant les mains."],
+  [/L-sit|équerre/i,"Équerre (L-sit) : assis soulevé sur les mains, jambes tendues devant."],[/\bV\b|V-sit/,"V-sit : une équerre aux jambes montées vers le visage."],[/pike/i,"Pike : jambes tendues et serrées, corps plié aux hanches."],
+  [/stalder/i,"Stalder : monter à l’équilibre depuis l’équerre écartée, bras tendus."],[/manna/i,"Manna : assis soulevé, mains derrière le bassin, jambes au-dessus du visage."],[/drapeau|flag/i,"Drapeau : en équilibre, le corps penche sur le côté, vers un seul bras."],
+  [/planche/i,"Planche : le corps à l’horizontale, tenu sur les mains, pieds décollés (pas la planche du yoga)."]];
+const glossOf = m => { const g = GLOSS.find(([re]) => re.test(m.name)); return g ? g[1] : ""; };
 const goalTxt = m => m.type === "hold" ? m.target + "\u00a0s" : m.type === "reps" ? "×\u00a0" + m.target : "";
 
 // étapes à l’élastique : sans élastique déclaré, elles ne bloquent pas le parcours
@@ -207,7 +214,7 @@ const BADGES = [
   {id:"e10", g:"Souple", name:"Dix séances d’étirements", desc:"Terminer dix séances d’étirements.", max:10, cur:c=>c.stretch},
   ...TREE.filter(s=>s.ms.length).map((s,i)=>({id:"sec_" + s.id, g:String(i+1).padStart(2,"0"), name:s.name, desc:"Valider toutes les figures de la branche « " + s.name + " ».", max:s.ms.filter(m=>!m.alt).length, cur:()=>doneIn(s.ms.filter(m=>!m.alt).map(m=>m.id))})),
   {id:"sq8", g:"Traverse", name:"Chemins de traverse", desc:"Réussir 8 quêtes annexes du parcours.", max:8, cur:()=>Object.keys(S.sq || {}).length},
-  ...GOALS.filter(g=>g.id !== "all").map(g=>({id:"goal_" + g.id, g:"Quête", name:g.name, desc:"Terminer la quête « " + g.name + " ».", max:g.ms.filter(id=>!eqSkip(id)).length, cur:()=>g.ms.filter(id=>!eqSkip(id) && st(id).done).length})),   /* ce que ton matériel fait sauter ne compte ni pour ni contre */
+  ...GOALS.filter(g=>g.id !== "all").map(g=>({id:"goal_" + g.id, g:"Quête", name:g.name, desc:"Terminer la quête « " + g.name + " ».", max:g.ms.filter(id=>!eqSkip(id)).length, cur:()=>g.ms.filter(id=>!eqSkip(id) && st(id).done && !(S.confirm || []).includes(id)).length})),   /* ce que ton matériel fait sauter ne compte ni pour ni contre */
 ];
 function stats(){ const k = (window._sv || 0) + "|" + S.log.length + "|" + dayKey(Date.now()); if (stats.k !== k) { stats.k = k; stats.v = statsCalc(); } return stats.v; }
 function statsCalc(){

@@ -1004,3 +1004,4 @@ label.vid input[type=checkbox]{width:24px;height:24px}
 .cstpin[data-pick]{pointer-events:auto;cursor:pointer}
 .cstpin[data-pick]::before{content:"";position:absolute;inset:-12px}
 [data-sober] .tiles .tile:first-child{display:none}   /* mode calme : pas de compteur de jours */
+.gloss{margin:4px 0 8px;font-size:13px}

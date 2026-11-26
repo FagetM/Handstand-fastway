@@ -220,5 +220,31 @@ const LEARN = [
      ["c","En France","Encadrer contre rémunération une activité physique demande un diplôme reconnu (Code du sport, article L212-1) : BPJEPS, CQP ou STAPS selon l’activité."],
      ["c","Les premiers pas","Le PSC (prévention et secours civiques), une assurance responsabilité civile, la carte professionnelle (L212-11), et des cours gratuits pour apprendre. La mission « Premier élève » de ta Voie t’y mène."],
      ["q","Pour être payé comme coach en France, il faut…",["Un diplôme reconnu","Une assurance seulement","Une certification en ligne"],0,"Code du sport, L212-1."],
-     ["q","Le PSC, c’est…",["Une formation aux premiers secours","Un diplôme d’éducateur sportif","Une assurance professionnelle"],0,"Une journée, à faire avant d’encadrer qui que ce soit."]]}]}]}]}
+     ["q","Le PSC, c’est…",["Une formation aux premiers secours","Un diplôme d’éducateur sportif","Une assurance professionnelle"],0,"Une journée, à faire avant d’encadrer qui que ce soit."]]}]}]},
+  {id:"force", name:"Force et planche", sub:"Comprendre ce que tu entraînes", ic:"hs", units:[
+   {name:"Ce qui porte la planche", lessons:[
+    {id:"f1", name:"Bras tendus, bras pliés", steps:[
+     ["c","Deux forces différentes","Bras pliés (pompes, dips), ce sont surtout les muscles qui travaillent. Bras tendus (planche, appui penché), le coude verrouillé fait porter une grande part de la charge aux tendons, surtout celui du biceps."],
+     ["c","Pourquoi les deux","Les pompes mains aux hanches et les dips construisent la force des épaules. Les tenues bras tendus habituent les coudes et les tendons. La planche demande les deux : ta séance garde donc un peu de chaque."],
+     ["q","En planche, bras tendus, quel tendon est le plus sollicité au coude ?",["Celui du biceps","Celui du mollet","Celui du triceps seulement"],0,"C’est pour lui que la séance prévoit un renforcement léger du biceps bras tendu."],
+     ["q","Les pompes mains aux hanches servent surtout à…",["Renforcer les épaules, bras pliés","Assouplir les poignets","Travailler l’équilibre"],0,"La force bras pliés soutient la planche."]]},
+    {id:"f2", name:"Le levier", steps:[
+     ["c","Une question de distance","Plus ton poids est loin de tes mains, plus les épaules doivent forcer. Groupé (tuck), le poids est près. Jambes écartées (straddle), il s’éloigne. Corps tendu (full), il est au plus loin."],
+     ["c","Les étapes sont des leviers","Tuck, advanced tuck, straddle, half-lay, full : la même figure, avec un levier de plus en plus long. C’est pour cela qu’on ne saute pas d’étape."],
+     ["c","S’avancer","Dans toutes ces formes, les épaules passent devant les mains. C’est l’appui penché (lean) : la base de toute la planche."],
+     ["q","Pourquoi la straddle planche est-elle plus facile que la full ?",["Les jambes écartées rapprochent le poids des mains","Elle demande moins d’équilibre","Les bras y sont pliés"],0,"Levier plus court, épaules moins chargées."],
+     ["q","L’appui penché (lean), c’est…",["Les épaules qui avancent devant les mains","Les hanches qui montent au-dessus des épaules","Les coudes qui plient"],0,"Bras tendus, épaules en avant."]]}]},
+   {name:"Durer", lessons:[
+    {id:"f3", name:"Tendons et patience", steps:[
+     ["c","Deux vitesses","Le muscle se renforce en quelques semaines. Le tendon s’adapte plus lentement : il lui faut des mois de charge régulière. La force arrive donc avant la solidité."],
+     ["c","Ce que fait l’appli","Deux séances de planche par semaine, un jour de repos entre deux, des tenues courtes et propres, et trois séances sur trois semaines pour valider une étape : c’est le rythme du tendon, pas celui du muscle."],
+     ["c","Le signal","Une douleur au pli du coude, au poignet ou à l’avant de l’épaule n’est pas une courbature. Arrête la série, signale-la dans la séance : la suite s’allège toute seule. Si elle dure, consulte."],
+     ["q","Qu’est-ce qui s’adapte le plus lentement ?",["Le tendon","Le muscle","Le souffle"],0,"D’où les étapes longues et les validations étalées."],
+     ["q","Douleur au pli du coude pendant une tenue de planche : tu…",["Arrêtes la série et la signales","Finis la série en serrant les dents","Ajoutes une série pour t’habituer"],0,"Ce n’est pas une courbature."]]},
+    {id:"f4", name:"Progresser sans forcer", steps:[
+     ["c","Sous le maximum","On progresse en tenant souvent un peu moins que son maximum, proprement, plutôt qu’en allant à l’échec. Plusieurs tenues courtes valent mieux qu’une longue qui s’affaisse."],
+     ["c","Le repos compte","Entre deux tenues de planche, 2 à 3 minutes : la qualité de la tenue suivante en dépend. Et une semaine plus légère toutes les quatre laisse le corps consolider."],
+     ["c","Quand ça n’avance plus","Trois semaines sans progrès ne veulent pas dire « forcer plus ». L’appli propose alors une semaine légère ou une variante. Souvent, c’est le repos qui débloque."],
+     ["q","Pour progresser en planche, mieux vaut…",["Plusieurs tenues courtes et propres","Une seule tenue jusqu’à l’échec","Des tenues sans repos"],0,"La qualité avant la durée."],
+     ["q","Trois semaines sans progrès : la bonne réponse est souvent…",["Une semaine plus légère","Doubler les séances","Sauter à l’étape suivante"],0,"Le corps consolide au repos."]]}]}]}]}
 ];

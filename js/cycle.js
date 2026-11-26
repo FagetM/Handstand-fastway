@@ -43,7 +43,7 @@ function cycBest(id, a, b){ let m = 0; S.log.forEach(l => { if (typeof l.v === "
 // Aujourd’hui : une ligne de cycle, et la carte du test ou du bilan au bon moment
 function renderCycle(){
   const box = $("cycle"); if (!box) return; box.textContent = ""; box.hidden = false; const C = cyc(), d = cycDay(), w = Math.min(4, Math.floor(d / 7) + 1);
-  const line = el("button","cyline"); const T = cycTheme(); line.append(el("span",null,"Cycle " + cycN() + ", semaine " + w + " sur 4" + (cycLight() ? ", semaine légère" : "")), el("span","cyth","Thème : " + T.n + (T.s ? ", " + T.s : "")), el("span","cyint", C.intent ? "Intention : " + C.intent : "Choisir une intention pour ce cycle"));
+  const line = el("button","cyline"); const T = cycTheme(); line.append(el("span",null,"Cycle " + cycN() + ", semaine " + w + " sur 4" + (cycLight() ? ", semaine légère" : "")), el("span","cyth","Thème : " + (T.s ? T.s + " (" + T.n + ")" : T.n)), el("span","cyint", C.intent ? "Intention : " + C.intent : "Choisir une intention pour ce cycle"));
   line.onclick = () => cycIntent(); box.append(line);
   if (d >= 28) { const c = el("div","cycard"); c.append(el("b",null,"Ton cycle est terminé"), el("p","mut","Le moment de regarder le chemin : tes records, ton intention, ce que tu as écrit.")); const b = el("button","btn","Faire le bilan"); b.onclick = cycBilan; c.append(b); box.append(c); }
   else if (cycTest() && C.tested) { const c = el("div","cycard"); c.append(el("b",null,"Test fait"), el("p","mut","Mobilité jusqu’à la fin du cycle, puis le bilan. Tu peux encore ajouter la vidéo d’une tentative."));

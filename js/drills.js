@@ -50,10 +50,10 @@ const DRILLS = {
   poignetsAct:{name:"Poignets actifs", kind:"reps", sets:[2,10], hands:1, how:"À genoux, paumes à plat : avance doucement les épaules devant les mains, puis décolle les paumes en gardant les doigts au sol, et repose."},
   // souplesse douce (jours de récup) : tenues longues, toujours échauffé, sans rebond ni personne pour pousser
   pliage:{name:"Pliage en pike, PNF", kind:"hold", sets:[3,40], pnf:1, how:"Assis jambes tendues, dos long : penche-toi depuis les hanches. Pousse 6 s les talons dans le sol à moitié de ta force, relâche, puis descends un peu plus."},
-  ecartF:{name:"Grand écart facial sur blocs", kind:"hold", sets:[2,45], how:"Un bloc ou un coussin sous le bassin, pointes vers le plafond : descends doucement sans forcer, respire. Une douleur vive à l’aine : stop."},
+  ecartF:{name:"Grand écart facial, bassin soutenu", kind:"hold", sets:[2,45], how:"Un bloc ou un coussin sous le bassin, pointes vers le plafond : descends doucement sans forcer, respire. Une douleur vive à l’aine : stop."},
   demiEcart:{name:"Demi grand écart", kind:"hold", sets:[2,30], sides:1, how:"Genou arrière au sol, jambe avant tendue, pointe vers toi : penche le buste dos plat au-dessus de la jambe avant."},
   fente:{name:"Fente basse", kind:"hold", sets:[2,30], sides:1, how:"Genou arrière au sol, bassin qui avance et descend, fesse serrée : l’avant de la hanche arrière s’étire."},
-  ecartAP:{name:"Grand écart antéro-postérieur sur blocs", kind:"hold", sets:[1,60], sides:1, how:"Un bloc sous la cuisse avant, bassin de face : descends seulement tant que c’est confortable. Jamais de rebond."},
+  ecartAP:{name:"Grand écart antéro-postérieur, cuisse soutenue", kind:"hold", sets:[1,60], sides:1, how:"Un bloc sous la cuisse avant, bassin de face : descends seulement tant que c’est confortable. Jamais de rebond."},
   pont:{name:"Pont progressif", kind:"hold", sets:[3,20], hands:1, how:"Après les épaules en extension : pont sur les mains, bras tendus, épaules au-dessus des poignets. Débutant : mains sur un banc ou descentes le long du mur. Mal au bas du dos : stop."},
   poignetsExt:{name:"Poignets en extension", kind:"hold", sets:[2,30], hands:1, how:"À genoux, paumes à plat, doigts vers l’avant : avance les épaules au-delà des mains, sans douleur, et respire."},
   leanPress:{name:"Pressions en lean", kind:"reps", sets:[3,8], rest:60, how:"En planche lean, bras verrouillés : avance les épaules de quelques centimètres puis reviens, lentement, sans plier les coudes."},
