@@ -1023,3 +1023,5 @@ dialog>#toast{top:auto;bottom:16px;transform:translate(-50%,140%)}dialog>#toast.
 #sd>#toast{top:calc(16px + env(safe-area-inset-top));bottom:auto;transform:translate(-50%,-140%)}#sd>#toast.on{transform:translate(-50%,0)}
 .cstg:not(.big){transform-origin:50% 100%;transform:translate(-50%,-50%) scale(max(1,calc(.8 / var(--k,1))))}   /* le nom d’une ligne reste lisible de loin */
 #vpDlg .btn.big{position:static;box-shadow:none;margin-top:8px}   /* dans la pratique guidée, le bouton ne flotte pas sur la consigne */
+.tsep{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:16px 0 4px;padding-top:12px;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);font-size:14px}
+.tsep b{font:800 15px/1.2 var(--disp);color:var(--acc)}.tsep span{opacity:.75}.tsep .lnk{margin:0 0 0 auto;padding:0 4px;min-height:44px}

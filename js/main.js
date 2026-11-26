@@ -19,8 +19,11 @@ $("goalSel").value = S.goal || "both"; $("goalSel").onchange = e => { S.goal = e
 profForm($("profBox"), () => { reDay(); render(); });
 $("theme").onchange = e => { S.theme = e.target.value; save(); try { sessionStorage.setItem("hs-back","reglages"); } catch(err){} location.reload(); };   // au retour : de nouveau dans les Réglages, pas sur Aujourd’hui   // les personnages 3D reprennent leurs couleurs au rechargement
 // matériel : élastiques, parallettes, lest ; la séance du jour se recompose si elle n’est pas commencée
+$("cardioOn").checked = cardioOn(); $("cardioOn").onchange = e => { S.cardio = e.target.checked ? 1 : 0; if (S.bday && !Object.keys(wkGet(todayIdx())).length) S.bday = null; save(); render(); };
+$("musOn").checked = musOn(); $("musOn").onchange = e => { S.muscu = e.target.checked ? 1 : 0; if (S.bday && !Object.keys(wkGet(todayIdx())).length) S.bday = null; else if (S.bday && S.bday.d === dayKey(Date.now())) toast("Séance déjà commencée : le changement vaudra dès demain."); save(); render(); };
 { const E = () => S.equip || (S.equip = {}), redo = () => { if (S.bday && !Object.keys(wkGet(todayIdx())).length) S.bday = null; else if (S.bday && S.bday.d === dayKey(Date.now())) toast("Séance déjà commencée : le changement vaudra dès demain."); save(); render(); };
   $("eqBand").checked = !!E().band; $("eqPara").checked = !!E().para; $("eqKg").value = String(E().kg || 0);
+  $("eqRower").checked = !!E().rower; $("eqRower").onchange = e => { E().rower = e.target.checked; redo(); };
   $("eqRings").checked = !!E().rings; $("eqRings").onchange = e => { E().rings = e.target.checked; redo(); };
   $("eqBlocks").checked = !!E().blocks; $("eqBench").checked = !!E().bench;
   $("eqBlocks").onchange = e => { E().blocks = e.target.checked; redo(); }; $("eqBench").onchange = e => { E().bench = e.target.checked; redo(); };

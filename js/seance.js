@@ -23,7 +23,7 @@ function builtin(){
   return window._bb || (window._bb = builtinOf(builtinBlocks()));
 }
 const builtinOf = blocks => { const day = {type:"train", blocks};
-  return {id:"equilibre", name:"Ma séance", builtin:true, steps:[{name:"Tes prochaines étapes", info:"Tes prochaines figures accessibles, dosés selon le temps choisi et tes dernières séances.", days:Object.fromEntries(DAYK.map(k=>[k, day]))}]}; };
+  return {id:"equilibre", name:"Ma séance", builtin:true, steps:[{name:"Tes prochaines étapes", info:"Tes prochaines figures accessibles, dosées selon le temps choisi et tes dernières séances.", days:Object.fromEntries(DAYK.map(k=>[k, day]))}]}; };
 // jours où une figure de force a été travaillée (planche, montées, pompes, dips)
 // dernier jour où une figure a été travaillée (0 si jamais)
 function lastWorked(id){ for (let i = S.log.length - 1; i >= 0; i--) if (idOfLog(S.log[i], true) === id) return S.log[i].t; return 0; }
@@ -83,6 +83,72 @@ function fitTime(blocks, mins){
 const plCap = m => (S.mins || 30) <= 30 ? (/^pl_(straddle|strNar|half|full|press|strHs|hsDown|halfPress)/.test(m.id) ? 180 : 150) : (S.mins || 30) <= 45 ? 210 : 999;   // une séance courte reste courte : 2 min 30 à 3 min entre deux tenues de planche suffisent
 const restOf = m => { const pr = /^pl_/.test(m.id); return pr ? Math.min(PL_REST[m.id] || 150, plCap(m)) : /^pr_/.test(m.id) && m.type === "reps" && !/Lift$|^pr_(lift1|walk|float)$/.test(m.id) ? (/Neg|negS|halfSt/.test(m.id) ? 120 : 150) : /Lift$|^pr_(lift1|walk|float)$/.test(m.id) ? 45 : m.sec === "base" ? 45 : m.id === "oa_wall" ? 90 : m.sec === "onearm" && m.type === "reps" ? 60 : 75; };
 const PL_REST = {pl_t2s:240, pl_strElev:180, pl_fullElev:240, pl_protr:90, pl_strHs:240, pl_hsDown:210, pl_halfPress:240, pl_press:240, pl_fullNeg:240, pl_lean2:90, pl_tuckP:120, pl_tuckPu:120, pl_tuckO:120, pl_strBand:240, pl_strBandL:240, pl_strNar:240, pl_half:240, pl_fullBand:240, pl_lean:90, pl_ppp:90, pl_tuck:120, pl_adv:240, pl_frog:240, pl_1leg:240, pl_straddle:240, pl_full:300, pl_pike:240};   /* dès l’advanced tuck : 4 à 5 min, comme dans les programmes de planche */
+// ---------- Musculation : jambes et prise de muscle, en plus du temps réglé ----------
+// Chaque exercice a ses niveaux (du plus accessible au plus dur) et une fourchette de répétitions : on monte d’abord les
+// répétitions, puis on passe au niveau suivant en repartant du bas de la fourchette (double progression).
+const MUS = {
+  squatB:{r:[8,12], lv:[["Fente arrière","Debout, recule un pied loin derrière et descends en 3 secondes jusqu’à frôler le sol du genou arrière, buste droit. Repousse dans le talon avant pour revenir."],
+    ["Squat bulgare","Pied arrière posé sur une chaise, buste droit : descends en 3 secondes jusqu’à la cuisse avant à l’horizontale, remonte sans rebond."],
+    ["Squat bulgare, pause en bas","Pied arrière sur une chaise : descends en 3 secondes, arrête-toi 2 secondes en bas, remonte sans rebond."]]},
+  squat1:{r:[6,10], lv:[["Assis-debout sur une jambe, avec appui","Assis au bord d’une chaise, un pied au sol, l’autre décollé : lève-toi sur une jambe en t’aidant d’une main sur un meuble, puis rassieds-toi en 3 secondes."],
+    ["Squat une jambe sur chaise","Debout sur une jambe devant une chaise : assieds-toi en 3 secondes sans te laisser tomber, relève-toi sur la même jambe, sans les mains."],
+    ["Squat une jambe, assise basse","Même mouvement vers une assise plus basse (tabouret, marche) : plus tu descends, plus la cuisse travaille."]]},
+  ischios:{r:[8,12], lv:[["Ischios glissés","Allongé sur le dos, talons sur une serviette (sol lisse) ou en chaussettes, bassin levé : laisse glisser les talons jusqu’aux jambes presque tendues, puis ramène-les sous les genoux sans poser le bassin."],
+    ["Ischios glissés, aller lent","Même mouvement : 5 secondes pour tendre les jambes, bassin haut du début à la fin."]]},
+  pontF:{r:[10,15], lv:[["Pont fessier une jambe","Allongé sur le dos, un pied au sol près des fesses, l’autre jambe tendue : pousse dans le talon, monte le bassin jusqu’à aligner épaule, hanche et genou, tiens une seconde, redescends lentement."],
+    ["Pont fessier une jambe, pied surélevé","Le pied d’appui sur une chaise : plus d’amplitude. Monte le bassin, tiens une seconde, redescends lentement."]]},
+  mollets:{r:[12,20], lv:[["Montées sur pointes","Avant-pieds sur une marche, une main au mur : monte haut, tiens une seconde, puis descends les talons sous la marche en 3 secondes."],
+    ["Montées sur pointes, une jambe","Même mouvement sur une seule jambe ; fais le même nombre de chaque côté."]]},
+  volPush:{r:[8,15], lv:[["Pompes inclinées lentes","Mains sur une chaise ou un banc, corps gainé : descente en 3 secondes, une seconde en bas, remontée bras tendus."],
+    ["Pompes lentes","Au sol, corps gainé : descente en 3 secondes, une seconde en bas, remontée bras tendus."],
+    ["Pompes lentes, pieds surélevés","Pieds sur une chaise, corps gainé : descente en 3 secondes, une seconde en bas, remontée bras tendus."]]},
+  volDips:{r:[6,12], lv:[["Dips lents","Sur barres, parallettes hautes ou deux supports fixes : descends en 3 secondes jusqu’aux coudes à 90°, remonte bras tendus, épaules basses."],
+    ["Dips lents, pause en bas","Même mouvement, avec 2 secondes d’arrêt en bas avant de remonter."]]},
+  volPull:{r:[8,15], lv:[["Tirage sous une table, genoux pliés","Allongé sous une table solide et stable, mains au bord, pieds à plat : tire la poitrine vers la table, coudes près du corps, redescends en 3 secondes."],
+    ["Tirage sous une table, jambes tendues","Sous une table solide et stable, corps droit des talons aux épaules : tire la poitrine vers la table, redescends en 3 secondes."],
+    ["Tirage sous une table, pieds surélevés","Sous une table solide et stable, pieds sur une chaise, corps droit : tire la poitrine vers la table, redescends en 3 secondes."]]}};
+const MUS_NAME = {legs:"jambes", up:"haut du corps", cardio:"cardio"};
+// cardio : le nombre de séries, l’effort et la récupération montent par paliers
+const CARDIO = [[6,30,30],[8,30,30],[8,40,20],[10,40,20],[12,40,20]];
+const cardioOn = () => S.cardio !== 0;
+const cardioBlock = (o, armOk) => { const M = musSt(), k = (S.equip || {}).rower && armOk ? "cardioR" : "cardioC",   /* bras ou poignet douloureux : pas de rameur non plus */ c = CARDIO[Math.min(CARDIO.length - 1, o.deload ? 0 : M.lv.cardio || 0)], b = drillBlock(k, false);
+  b.name = DRILLS[k].name + ", " + c[0] + " × " + c[1] + " s"; if (k === "cardioC" && !armOk) b.how = "Change d’exercice à chaque série, à fond puis récupération en marchant : montées de genoux, sauts écartés, squats sautés. Rien en appui sur les mains aujourd’hui.";
+  b.how += " " + c[1] + " secondes d’effort, " + c[2] + " de récupération."; b.sets = Array.from({length:c[0]}, () => ({dur:c[1], rest:c[2]})); b.keep = true; b.mus = "cardio"; return b; };
+const musOn = () => S.muscu !== 0;
+// durée réelle d’un bloc de musculation : une série par jambe compte double
+const musSecs = bl => bl.reduce((t, b) => t + b.sets.reduce((u, s) => u + (s.rest || 20) + (s.dur ? s.dur : 30 * (s.sides ? 2 : 1)), 0), 0);
+const musSt = () => { const M = S.mus || (S.mus = {}); M.lv = M.lv || {}; M.r = M.r || {}; M.log = M.log || []; return M; };
+// niveau de départ : les bases pour qui débute, le niveau du milieu dès que les pompes sont acquises
+const musLv0 = k => ["squatB","squat1","volPush","volPull"].includes(k) && st("fd_push").done ? 1 : 0;
+const musBlock = (k, kind, o) => { const M = musSt(), d = MUS[k], lv = Math.min(d.lv.length - 1, M.lv[k] != null ? M.lv[k] : musLv0(k)), reps = o.deload ? d.r[0] : Math.max(d.r[0], Math.min(d.r[1], M.r[k] || d.r[0])), b = drillBlock(k, false), E = S.equip || {};
+  b.name = d.lv[lv][0]; b.how = d.lv[lv][1] + " Garde une ou deux répétitions en réserve : la dernière reste propre."
+    + (E.kg && lv === d.lv.length - 1 && k !== "ischios" ? " Avec ton lest dès que le haut de la fourchette passe facilement." : "") + (E.rings && k === "volPull" ? " Aux anneaux, c’est le même tirage : plus tu t’inclines, plus c’est dur." : "")
+    + " Fourchette : " + d.r[0] + " à " + d.r[1] + " répétitions" + (DRILLS[k].sides ? " par jambe" : "") + ".";
+  b.sets = b.sets.slice(0, o.deload || (o.bent && (k === "volPush" || k === "volDips")) ? 2 : b.sets.length); b.sets.forEach(x => { x.reps = reps; });   /* jour de planche avec dips ou pompes déjà faits : deux séries de poussée suffisent */
+  b.keep = true; b.mus = kind; return b; };
+// le bloc du jour : jambes ou haut du corps, 2 fois par semaine chacun, jamais deux jours de suite pour le même.
+// Le haut du corps se pose de préférence les jours de force (planche, montées) : l’effort est regroupé, les jours légers restent légers.
+function muscuBlocks(o){ if ((!musOn() && !cardioOn()) || o.mins <= 15 || o.tired || comeback() || S.musOff === dayKey(nowS())) return [];
+  const M = musSt(), today = dayKey(nowS()), yest = dayKey(nowS() - 864e5), past = M.log.filter(x => nowS() - x.t < 7 * 864e5 && dayKey(x.t) !== today);
+  const due = k => (k === "cardio" ? cardioOn() : musOn()) && new Set(past.filter(x => x.k === k).map(x => dayKey(x.t))).size < 2 && !past.some(x => x.k === k && dayKey(x.t) === yest);
+  const Z = o.PS.phase ? (o.PS.zones || [o.PS.zone]) : [], legsOk = !Z.some(z => ["jambe","dos"].includes(z)), upOk = !Z.some(z => ["poignet","epaule","coude","dos"].includes(z));
+  const begun = (M.log.find(x => dayKey(x.t) === today) || {}).k;   /* déjà entamé aujourd’hui : on ne change pas en route */
+  // le cardio prend la séance où ni les jambes ni le haut du corps ne sont dus (la cinquième de la semaine, en général)
+  const kind = begun || (o.heavy ? (upOk && due("up") ? "up" : legsOk && due("legs") ? "legs" : null) : legsOk && due("legs") ? "legs" : upOk && due("up") ? "up" : null) || (legsOk && due("cardio") ? "cardio" : null);
+  if (!kind) return []; if (kind === "cardio") return [cardioBlock(o, upOk)];
+  const B = M.log.filter(x => x.k === kind && dayKey(x.t) !== today).length % 2;   /* deux séances qui alternent */
+  return (kind === "legs" ? (B ? ["squat1","pontF"] : ["squatB","ischios","mollets"]) : [B && st("fd_dips").done ? "volDips" : "volPush", "volPull"]).map(k => musBlock(k, kind, o)); }
+// la première série de musculation du jour s’inscrit au rythme de la semaine
+const musLog = kind => { const M = musSt(), today = dayKey(nowS()); if (!M.log.some(x => dayKey(x.t) === today)) { M.log.push({t:nowS(), k:kind}); if (M.log.length > 60) M.log = M.log.slice(-60); } };
+// après le ressenti : « juste bien » ajoute une répétition (puis un niveau en haut de la fourchette), « léger » passe au niveau suivant
+function musProgress(kind){ const M = musSt(), today = dayKey(nowS()); if (M.up === today || !["easy","ok"].includes(kind) || !(S.bday && S.bday.d === today)) return;
+  const vals = wkGet(todayIdx()); let any = false;
+  S.bday.blocks.forEach((b, bi) => { if (b.mus !== "cardio" || deloadWeek() || !b.sets.every((_, i) => vals[bi + "-" + i] > 0)) return; any = true; M.cn = (M.cn || 0) + 1;   /* « léger » : palier suivant ; « juste bien » : une séance sur deux */
+    if (kind === "easy" || M.cn % 2 === 0) M.lv.cardio = Math.min(CARDIO.length - 1, (M.lv.cardio || 0) + 1); });
+  S.bday.blocks.forEach((b, bi) => { if (!b.mus || !MUS[b.dk] || deloadWeek() || !b.sets.every((_, i) => vals[bi + "-" + i] > 0)) return; any = true;
+    const k = b.dk, d = MUS[k], lv = M.lv[k] != null ? M.lv[k] : musLv0(k), r = M.r[k] || d.r[0], top = lv >= d.lv.length - 1;
+    if (kind === "easy" ? !top : r >= d.r[1] && !top) { M.lv[k] = lv + 1; M.r[k] = d.r[0]; } else M.r[k] = Math.min(d.r[1], r + (kind === "easy" ? 2 : 1)); });
+  if (any) M.up = today; }
 function builtinBlocks(){
   // météo du corps : fatigué·e, séance courte et sans tentative à fond ; raide, de la mobilité en plus
   const mood = moodToday(), tired = mood === "fatigue";
@@ -105,9 +171,10 @@ function builtinBlocks(){
       return [Object.assign(drillBlock("miseEnRoute", false), {keep:true}), drillBlock("poignets", false)].concat(blocks);
     } }
   // douleur au poignet : 48 h sans appui sur les mains, on travaille le reste
-  if (pain && (PS.zones || [PS.zone]).includes("poignet")) return soupleDay(PS);
+  // poignets au repos : la souplesse, et les jambes ou le cardio sans appui sur les mains prennent le relais
+  if (pain && (PS.zones || [PS.zone]).includes("poignet")) return soupleDay(PS).concat(muscuBlocks({mins, tired, deload, PS, heavy:false, bent:false}));
   if (needRest() && !(S.bday && S.bday.d === dayKey(Date.now()))) return soupleDay(PS);
-  if (frag("poignet") && handDays() >= 4 && !(S.bday && S.bday.d === dayKey(Date.now()))) return soupleDay(Object.assign({}, PS, {phase:1, zones:["poignet"]}));   // poignets fragiles : 4 jours d’appui sur 7 au plus
+  if (frag("poignet") && handDays() >= 4 && !(S.bday && S.bday.d === dayKey(Date.now()))) { const PW = Object.assign({}, PS, {phase:1, zones:["poignet"]}); return soupleDay(PW).concat(muscuBlocks({mins, tired, deload, PS:PW, heavy:false, bent:false})); }   // poignets fragiles : 4 jours d’appui sur 7 au plus
   const open = goalOf().ms.filter(id=>!st(id).done && !msLocked(MS[id]) && !eqSkip(id) && !(armPain && (/^(oa_|pl_|pr_|ul_)/.test(id) || id === "in_hspu"))), fok = forceOk() && !armPain;   /* épaule ou coude : ni un bras, ni planche, ni montées pendant l’éviction */
   // choix du jour : l’équilibre (une habileté) et, les jours de force, une place réservée à la force
   // vérifications du jour : d’abord les figures dont aucune autre déclarée ne dépend (les réussir confirme leurs prérequis),
@@ -195,8 +262,11 @@ function builtinBlocks(){
     const lastK = id => { const n = "pg:" + MS[id].name; for (let q = S.log.length - 1; q >= 0; q--) { const l = S.log[q]; if (l.id === id || l.id === n || l.id === n + ", entretien") return l.t; } return 0; };
     const id = pool.filter(id => !(S.confirm || []).includes(id) && Date.now() - lastK(id) > 10 * 864e5).sort((a, b) => lastK(a) - lastK(b))[0];
     if (id) { const m = MS[id]; keepUp.push({name:m.name + ", entretien", kind:"hold", how:"Figure acquise : deux essais calmes pour l’entretenir. " + m.desc, keep:true, sets:Array.from({length:2}, () => ({dur:Math.max(3, Math.round(m.target * 0.7)), rest:60}))}); } }
+  // la musculation du jour se décide avant de remplir le temps : un jour « haut du corps », son tirage en séries longues remplace le tirage d’appoint
+  const musB = muscuBlocks({mins, tired, deload, PS, heavy:next.some(FORCE), bent:post.some(b => b.tag === "bent")}), antaK = musB.length && musB[0].mus === "up" ? anta.filter(b => !["tirage","rowTable"].includes(b.dk)) : anta;
   const BAD = armPain ? new Set(["lean","pseudo","dipsW","pushW","bandpl","oawall","oashrug","appuiArr","extEp","protrac","biceps"]) : new Set();
-  return fitTime([Object.assign(drillBlock("miseEnRoute", false), {keep:true}), drillBlock("poignets", (pain || wristDone) && !frag("poignet"))].concat(prep, keepUp, conf, blocks, post.filter(b => !BAD.has(b.dk)), drs.filter(k => !BAD.has(k) && !prep.some(p => p.dk === k) && !post.some(p => p.dk === k)).map(k=>drillBlock(k, pain || deload)), anta.map(b => Object.assign(b, {tag:"anta"})), mob, [romActive(next, PS)].filter(Boolean)), deload ? Math.max(10, Math.round(mins * 0.6)) : mins);
+  return fitTime([Object.assign(drillBlock("miseEnRoute", false), {keep:true}), drillBlock("poignets", (pain || wristDone) && !frag("poignet"))].concat(prep, keepUp, conf, blocks, post.filter(b => !BAD.has(b.dk)), drs.filter(k => !BAD.has(k) && !prep.some(p => p.dk === k) && !post.some(p => p.dk === k)).map(k=>drillBlock(k, pain || deload)), antaK.map(b => Object.assign(b, {tag:"anta"})), mob, [romActive(next, PS)].filter(Boolean)), deload ? Math.max(10, Math.round(mins * 0.6)) : mins)
+    .concat(musB);   /* la musculation s’ajoute après, hors du temps réglé : elle ne prend rien aux figures */
 }
 const PGROUPS = [
   ["Parcours", id => id === "equilibre"],
@@ -363,6 +433,8 @@ function renderSess(){
     const open = goalOf().ms.filter(id => !st(id).done && !msLocked(MS[id]) && !eqSkip(id)), lab = id => /^oa_/.test(id) ? "Un bras" : /^pl_/.test(id) ? "Planche" : famF(id) === "mn" ? "Manna" : /^pr_/.test(id) ? "Montées et équerres" : /^ul_/.test(id) ? "Combo" : /^fd_/.test(id) ? "Bases (force, gainage)" : "Équilibre", seen = {};
     open.forEach(id => { const l = lab(id), d = planFor(MS[id]).days || 0, q = seen[l] || (seen[l] = [d, d]); q[0] = Math.min(q[0], d); q[1] = Math.max(q[1], d); });   /* selon la figure : une fourchette */
     dh.append(el("p","mut","Cette séance se composera ce jour-là, selon ce que tu auras fait avant et ta forme du moment."), el("div","lab","Ton rythme de la semaine"));
+    if (musOn()) { seen["Musculation, jambes"] = [2, 2]; seen["Musculation, haut du corps"] = [2, 2]; }
+    if (cardioOn()) seen["Cardio"] = [1, 2];
     Object.entries(seen).forEach(([l, d]) => { const r = el("div","cyrec"); r.append(el("span",null,l), el("b",null, d[1] ? (d[0] && d[0] !== d[1] ? d[0] + " à " + d[1] + " séances" : d[1] > 1 ? d[1] + " séances" : "1 séance") : "selon la forme")); dh.append(r); });
     box.append(dh); return; }
   const info = !day.blocks.length ? (day.type === "rest" && !P.routines ? "Récupération active : mobilité, étirements, marche. Pas de travail de force." : day.type === "rest" ? "Jour de repos dans ce programme." : "Rien de prévu ce jour-là dans ce programme.")
@@ -449,7 +521,7 @@ function endSession(){
 function feedback(kind){ if (window._lateToast) { const lt = window._lateToast; window._lateToast = null; setTimeout(() => toast(lt), 2600); }   // les badges gagnés pendant la séance
   const ad = S.adapt || (S.adapt = {}), ids = $("fbIds").value.split(",").filter(Boolean), mult = {easy:1.04, ok:1, hard:0.9, pain:1}[kind];   // la hausse vient surtout des séries réussies ; « facile » ajoute un petit cran, « dur » freine
   ids.forEach(id=>{ ad[id] = Math.round(Math.max(0.6, Math.min(1.35, (ad[id] || 1) * mult)) * 100) / 100; });
-  (S.fb || (S.fb = [])).push({t:Date.now(), k:kind}); if (kind !== "pain") S.endDay = dayKey(nowS());   /* la séance du jour est close, même arrêtée en route */ if (S.fb.length > 200) S.fb = S.fb.slice(-200);
+  musProgress(kind); (S.fb || (S.fb = [])).push({t:Date.now(), k:kind}); if (kind !== "pain") S.endDay = dayKey(nowS());   /* la séance du jour est close, même arrêtée en route */ if (S.fb.length > 200) S.fb = S.fb.slice(-200);
   if (kind === "pain") { const z = S.painZone || "autre", L = painLog(); S.pain = Date.now();
     // une même douleur signalée deux fois dans la journée (bouton « Ça fait mal », puis le ressenti de fin) ne compte qu’une fois
     if (!L.some(p => p.zone === z && S.pain - p.t < 6 * 3600e3)) { L.push({t:S.pain, zone:z}); if (S.painLog.length > 50) S.painLog.shift(); }
@@ -555,7 +627,7 @@ $("sdSkip").onclick = () => { if (!sd || !S.bday || !S.bday.blocks[sd.bi]) retur
   save(); const nx = nextSet(); if (nx) openSet(nx[0], nx[1]); else closeEnd(); };   // « pas encore » : l’essai compte, sans réussite
 function saveFixed(v){
   const {b, s, day, si} = sd; sdStop();
-  const val = v != null ? v : s.dur != null ? sDur(s, day.scale) : s.reps; storeSet(val);
+  const val = v != null ? v : s.dur != null ? sDur(s, day.scale) : s.reps; storeSet(val); if (b.mus) musLog(b.mus);
   // chaque série faite entre dans l’historique, même à durée ou nombre fixes, et chaque essai réussi / pas encore
   S.log.push(s.lab === "essai" ? {t:Date.now(), id:"pg:" + b.name, k:"try", v:val > 0, s:setRef()} : {t:Date.now(), id:"pg:" + b.name, k:s.dur != null ? "fix" : "reps", v:val, s:setRef(), m:b.ms || undefined}); if (S.log.length > 6000) S.log = S.log.slice(-6000);
   if (b.confirm && (S.confirm || []).includes(b.ms) && b.sets.every((_,i)=>wkGet(selDay)[sd.bi + "-" + i] != null)) {

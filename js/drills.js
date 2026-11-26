@@ -3,7 +3,7 @@
 // ---------- Exercices d’accompagnement : ce qui prépare chaque figure, en plus de la figure elle-même ----------
 // sets : [séries, durée en s] (tenue) ou [séries, répétitions] (reps). Repères généraux d’entraînement.
 const DRILLS = {
-  miseEnRoute:{name:"Mise en route", kind:"hold", sets:[1,150], how:"2 minutes et demie : marche rapide ou petits sauts sur place pour réchauffer, puis haussements et ouvertures d’omoplates, bras tendus devant toi. Le corps chaud avant les poignets."},
+  miseEnRoute:{name:"Mise en route", kind:"hold", sets:[1,150], how:"2 minutes et demie : marche rapide ou petits sauts sur place pour réchauffer, puis haussements et ouvertures d’omoplates, bras tendus devant toi. Le corps chaud avant les poignets."},   /* avec un rameur : la consigne le propose (voir drillBlock) */
   poignets:{name:"Préparation des poignets", kind:"hold", sets:[1,300], how:"5 minutes : cercles dans les deux sens, appuis sur les paumes en avançant les épaules, sur le dos des mains, sur le bout des doigts, puis 2 × 10 pompes de poignets (soulève-toi sur les doigts). Les poignets portent tout ton poids : ne la saute jamais."},
   hollow:{name:"Gainage en cuillère", kind:"hold", sets:[3,25], how:"Sur le dos, bas du dos plaqué au sol, bras tendus derrière la tête, jambes tendues décollées. C’est la ligne du corps en équilibre. Trop dur : genoux vers la poitrine, puis tends les jambes ; si le bas du dos décolle, remonte les jambes."},
   dentele:{name:"Épaules aux oreilles", kind:"reps", sets:[2,10], how:"À quatre pattes, index vers l’avant : repousse le sol, bras tendus, la poitrine s’éloigne du sol et le haut du dos s’arrondit, 2 s. Puis à genoux, bras tendus au-dessus de la tête : épaules aux oreilles, coudes rapprochés, 2 s."},
@@ -62,6 +62,18 @@ const DRILLS = {
   gainArr:{name:"Gainage inversé", kind:"hold", sets:[2,30], hands:1, how:"Assis, mains derrière toi, monte le bassin jusqu’à aligner épaules, hanches et chevilles, bras tendus."},
   ruades:{name:"Ruades", kind:"reps", sets:[3,6], rest:45, how:"Mains au sol, petits sauts jambes groupées pour amener les hanches au-dessus des épaules, puis retour doux. On apprend à monter sans peur, avant la montée en fente."},
   rowTable:{name:"Tirage sous une table", kind:"reps", sets:[3,10], rest:45, how:"Allongé sous une table solide, mains au bord, corps gainé : tire la poitrine vers la table, serre les omoplates, redescends lentement."},
+  // musculation, en fin de séance : jambes, et haut du corps en séries longues (le nom et la consigne viennent du niveau, voir MUS)
+  squatB:{name:"Squat bulgare", kind:"reps", sets:[3,8], rest:45, sides:1, how:""},
+  squat1:{name:"Squat une jambe sur chaise", kind:"reps", sets:[3,6], rest:45, sides:1, how:""},
+  ischios:{name:"Ischios glissés", kind:"reps", sets:[2,8], rest:45, how:""},
+  pontF:{name:"Pont fessier une jambe", kind:"reps", sets:[3,10], rest:30, sides:1, how:""},
+  mollets:{name:"Montées sur pointes", kind:"reps", sets:[2,12], rest:30, how:""},
+  volPush:{name:"Pompes lentes", kind:"reps", sets:[3,8], rest:60, how:""},
+  volDips:{name:"Dips lents", kind:"reps", sets:[3,6], rest:60, how:""},
+  volPull:{name:"Tirage sous une table", kind:"reps", sets:[3,8], rest:60, how:""},
+  // cardio, en fractionné court : au rameur si tu en as un, sinon en circuit au poids du corps
+  cardioR:{name:"Rameur, fractionné", kind:"hold", sets:[8,30], rest:30, how:"Fort pendant l’effort (tu ne peux plus tenir une conversation), très doux pendant la récupération, sans t’arrêter de ramer. Pousse d’abord avec les jambes, puis tire, dos droit."},
+  cardioC:{name:"Cardio en circuit", kind:"hold", sets:[8,30], rest:30, how:"Change d’exercice à chaque série, à fond puis récupération en marchant : grimpeur (mountain climbers), montées de genoux, sauts écartés, squats sautés. Grimpeur sur les poings ou les parallettes si les poignets fatiguent."},
   pikepu:{name:"Pompes en V inversé", kind:"reps", sets:[3,8], how:"Bassin en l’air, la tête descend entre les mains, puis tu repousses. Pieds surélevés pour plus de difficulté."},
 };
 function drillsFor(m){
@@ -101,7 +113,7 @@ function setNoVest(on){ S.noVest = on ? dayKey(Date.now()) : null;
 const drillBlock = (k, pain) => { const d = DRILLS[k];
   // parallettes : les exercices d’appui se font dessus ; lest : on indique la charge
   const E = S.equip || {}, nv = d.eq === "kg" && (noVest() || deloadWeek()) && d.alt, d2 = nv ? Object.assign({}, d, {name:d.alt.name, how:d.alt.how, sets:[d.sets[0], d.alt.reps]}) : d;
-  const how = d2.how + (eqLine(k) ? " " + eqLine(k) : "") + (E.para && ["lean","pseudo","protrac","bandpl"].includes(k) ? " Sur parallettes si tu veux : poignets ménagés." : "")
+  const how = d2.how + (k === "miseEnRoute" && E.rower ? " Sur ton rameur si tu préfères : 2 minutes tranquilles, puis les omoplates." : "") + (eqLine(k) ? " " + eqLine(k) : "") + (E.para && ["lean","pseudo","protrac","bandpl"].includes(k) ? " Sur parallettes si tu veux : poignets ménagés." : "")
     + (d.eq === "kg" && !nv ? " Charge : commence à 5 kg" + (E.kg > 5 ? ", monte jusqu’à " + E.kg + " kg quand les 3 séries sont propres." : ".") : "");
   const n = Math.max(1, pain ? d2.sets[0] - 1 : d2.sets[0]);
   return {name:k === "lsitpara" && !E.para ? "L-sit sur briques de yoga" : d2.name, kind:d.kind, how, dk:k, pnf:d.pnf ? true : undefined, sets:Array.from({length:n}, ()=>d.kind === "hold" ? {dur:d2.sets[1], rest:d.rest || 30, sides:d.sides ? true : undefined} : {reps:d2.sets[1], rest:d.rest || 30, sides:d.sides ? true : undefined})}; };
