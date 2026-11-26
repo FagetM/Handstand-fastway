@@ -362,6 +362,37 @@ Object.assign(SCRIPTS, {
   z_bridge:  {cut:true, yaw:-1.0, s:[["crouch",0.4,0],["dr_sit",0.5,0.1],["f_bridge0",0.6,0.4],["f_bridge",1.1,2.6],["f_bridge0",1.0,0.3]], still:"f_bridge"},
   z_poigF:   {cut:true, s:[["crouch",0.4,0],["z_quad",0.5,0.4],...LP("z_quadF","z_quad",2,1.0,0.6)], still:"z_quadF"},
 });
+// musculation et cardio : jambes, épaules, biceps, grimpeur, rameur
+Object.assign(POSES, {
+  m_gb0: DR({pitch:-1.57, arm:[0.3,0.3], armZ:[0.15,0.15], hip:[-0.9,-0.12], knee:[1.9,0], point:0}),                              // sur le dos, un genou plié, l’autre jambe tendue
+  m_gb1: DR({pitch:-1.95, arm:[0.42,0.42], armZ:[0.15,0.15], hip:[0,0], knee:[1.95,0], point:0}),                                  // pont fessier une jambe : épaule, hanche et genou alignés
+  m_gb2: DR({pitch:-1.95, arm:[0.42,0.42], armZ:[0.15,0.15], hip:[0,0], knee:[1.95,1.95], point:0}),                               // pont fessier, deux pieds au sol
+  m_hs1: DR({pitch:-1.72, arm:[0.22,0.22], armZ:[0.15,0.15], hip:[0,0], knee:[0.3,0.3], point:0}),                                 // ischios glissés : talons loin, bassin toujours haut
+  m_cf0: DR({pitch:0, arm:[0.08,-1.2], armZ:[0.13,0.05], elbow:[-0.22,-0.3], point:0}),                                            // debout, une main au mur
+  m_cf1: DR({pitch:0, arm:[0.08,-1.2], armZ:[0.13,0.05], elbow:[-0.22,-0.3], point:1}),                                            // monté sur les pointes
+  m_ps0: DR({pitch:0.05, arm:[-1.2,-1.2], hip:[0,-0.55], knee:[0,0.1], point:0}),                                                  // debout sur une jambe, l’autre devant
+  m_ps1: DR({pitch:0.45, arm:[-1.45,-1.45], hip:[-1.75,-1.9], knee:[1.75,0.25], point:0}),                                         // assis sur une jambe
+  m_bs0: DR({pitch:0.08, arm:[0.35,0.35], armZ:[0.4,0.4], elbow:[-1.5,-1.5], hip:[-0.3,0.3], knee:[0.3,1.25], point:0}),           // squat bulgare, en haut : pied arrière surélevé
+  m_bs1: DR({pitch:0.2, arm:[0.35,0.35], armZ:[0.4,0.4], elbow:[-1.5,-1.5], hip:[-1.5,0.15], knee:[1.55,1.8], point:0}),           // squat bulgare, en bas
+  m_mc1: DR({pitch:1.31, arm:[-1.31,-1.31], armZ:[0,0], hip:[-1.9,-0.1], knee:[1.9,0], head:-0.6, point:0}),                       // grimpeur : un genou vers la poitrine
+  m_mc2: DR({pitch:1.31, arm:[-1.31,-1.31], armZ:[0,0], hip:[-0.1,-1.9], knee:[0,1.9], head:-0.6, point:0}),
+  m_rw0: DR({pitch:0.3, arm:[-1.55,-1.55], hip:[-2.25,-2.25], knee:[2.0,2.0], point:0}),                                           // rameur : attaque, jambes pliées, bras tendus
+  m_rw1: DR({pitch:-0.3, arm:[0.35,0.35], armZ:[0.2,0.2], elbow:[-1.9,-1.9], hip:[-1.3,-1.3], knee:[0.15,0.15], point:0}),         // rameur : dégagé, jambes tendues, coudes tirés
+  m_lr1: DR({pitch:0, arm:[0.05,0.05], armZ:[1.5,1.5], elbow:[-0.1,-0.1], point:0}),                                               // élévations latérales : bras à l’horizontale
+  m_cu1: DR({pitch:0, arm:[0.05,0.05], armZ:[0.12,0.12], elbow:[-2.3,-2.3], point:0}),                                             // flexion de biceps : mains aux épaules
+});
+const MC = n => Array.from({length:n}, () => [["m_mc1",0.26,0.04],["m_mc2",0.26,0.04]]).flat();
+Object.assign(SCRIPTS, {
+  m_glute: {cut:true, yaw:-1.2, s:[["crouch",0.4,0],["dr_sit",0.5,0.1],["m_gb0",0.6,0.3],...LP("m_gb1","m_gb0",3,0.8,0.9)], still:"m_gb1"},
+  m_ham:   {cut:true, yaw:-1.2, s:[["crouch",0.4,0],["dr_sit",0.5,0.1],["f_bridge0",0.6,0.2],["m_gb2",0.6,0.4],...LP("m_hs1","m_gb2",3,1.1,0.8)], still:"m_hs1"},
+  m_calf:  {cut:true, yaw:-1.0, s:[["stand",0.3,0.1],["m_cf0",0.4,0.2],...LP("m_cf1","m_cf0",4,0.5,0.9)], still:"m_cf1"},
+  m_sq1:   {cut:true, yaw:-1.0, s:[["stand",0.3,0.1],["m_ps0",0.5,0.2],...LP("m_ps1","m_ps0",3,1.2,0.7)], still:"m_ps1"},
+  m_bulg:  {cut:true, yaw:-1.0, s:[["stand",0.3,0.1],["m_bs0",0.5,0.2],...LP("m_bs1","m_bs0",3,1.2,0.7)], still:"m_bs1"},
+  m_mc:    {cut:true, yaw:-1.0, s:[["squat",0.45,0],["c2w_0",0.5,0.3],...MC(6),["c2w_0",0.4,0.3]], still:"m_mc1"},
+  m_row:   {cut:true, yaw:-1.1, s:[["crouch",0.4,0],["m_rw0",0.5,0.3],...LP("m_rw1","m_rw0",4,0.6,0.9)], still:"m_rw1"},
+  m_lat:   {cut:true, yaw:-0.3, s:[["stand",0.3,0.2],...LP("m_lr1","stand",3,0.7,1.1)], still:"m_lr1"},
+  m_curl:  {cut:true, yaw:-1.0, s:[["stand",0.3,0.2],...LP("m_cu1","stand",3,0.7,1.1)], still:"m_cu1"},
+});
 const KEYS = ["point","hands","one","spin","arch","twist","pitch","roll","head","arm0","arm1","armZ0","armZ1","elbow0","elbow1","hip0","hip1","hipZ0","hipZ1","hipY0","hipY1","knee0","knee1","armY0","armY1","wr0","wr1"];
 const flat = name => { const p = POSES[name] || POSES.stand, n = POSES[name] ? name : "stand", e = p.elbow || [0, 0];
   // pointes de pied : tendues dès que les pieds quittent le sol (en gym, un pied en l'air est toujours pointé)

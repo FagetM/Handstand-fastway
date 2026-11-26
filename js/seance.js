@@ -107,9 +107,16 @@ const MUS = {
   volPull:{r:[8,15], lv:[["Tirage sous une table, genoux pliés","Allongé sous une table solide et stable, mains au bord, pieds à plat : tire la poitrine vers la table, coudes près du corps, redescends en 3 secondes."],
     ["Tirage sous une table, jambes tendues","Sous une table solide et stable, corps droit des talons aux épaules : tire la poitrine vers la table, redescends en 3 secondes."],
     ["Tirage sous une table, pieds surélevés","Sous une table solide et stable, pieds sur une chaise, corps droit : tire la poitrine vers la table, redescends en 3 secondes."]]}};
+MUS.volSh = {r:[8,15], lv:[["Élévations latérales à l’élastique","Debout sur l’élastique, une poignée dans chaque main : monte les bras tendus sur les côtés jusqu’à l’horizontale, pouces vers l’avant, redescends en 3 secondes. Les épaules restent basses."],
+    ["Élévations latérales à l’élastique, pause en haut","Même mouvement, avec 2 secondes d’arrêt à l’horizontale. Raccourcis l’élastique quand c’est facile."]]};
+MUS.volShP = {r:[6,12], lv:[["Pompes en V inversé","Bassin en l’air, mains et pieds au sol, corps en V inversé : plie les coudes pour amener le sommet de la tête vers le sol, devant les mains, puis repousse. Descente en 3 secondes."],
+    ["Pompes en V inversé, pieds surélevés","Pieds sur une chaise, bassin au-dessus des épaules : même mouvement, descente en 3 secondes."]]};
+MUS.volArm = {r:[10,15], lv:[["Flexions de biceps","À l’élastique (debout dessus) ou aux haltères, coudes collés au corps : monte les mains aux épaules, redescends en 3 secondes sans balancer le buste."],
+    ["Flexions de biceps, pause en haut","Même mouvement, avec 2 secondes d’arrêt en haut. Plus de tension ou de charge quand le haut de la fourchette passe."]]};
+MUS.volArmT = {r:[8,12], lv:[["Tirage sous une table, paumes vers toi","Sous une table solide et stable, mains en prise inversée (paumes vers toi), largeur d’épaules, genoux pliés si besoin : tire la poitrine vers la table, redescends en 3 secondes. Les biceps travaillent davantage."]]};
 const MUS_NAME = {legs:"jambes", up:"haut du corps", cardio:"cardio"};
 // cardio : le nombre de séries, l’effort et la récupération montent par paliers
-const CARDIO = [[6,30,30],[8,30,30],[8,40,20],[10,40,20],[12,40,20]];
+const CARDIO = [[12,30,30],[14,30,30],[15,40,20],[18,40,20],[20,40,20]];   /* de 12 à 20 minutes */
 const cardioOn = () => S.cardio !== 0;
 const cardioBlock = (o, armOk) => { const M = musSt(), k = (S.equip || {}).rower && armOk ? "cardioR" : "cardioC",   /* bras ou poignet douloureux : pas de rameur non plus */ c = CARDIO[Math.min(CARDIO.length - 1, o.deload ? 0 : M.lv.cardio || 0)], b = drillBlock(k, false);
   b.name = DRILLS[k].name + ", " + c[0] + " × " + c[1] + " s"; if (k === "cardioC" && !armOk) b.how = "Change d’exercice à chaque série, à fond puis récupération en marchant : montées de genoux, sauts écartés, squats sautés. Rien en appui sur les mains aujourd’hui.";
@@ -120,11 +127,12 @@ const musSecs = bl => bl.reduce((t, b) => t + b.sets.reduce((u, s) => u + (s.res
 const musSt = () => { const M = S.mus || (S.mus = {}); M.lv = M.lv || {}; M.r = M.r || {}; M.log = M.log || []; return M; };
 // niveau de départ : les bases pour qui débute, le niveau du milieu dès que les pompes sont acquises
 const musLv0 = k => ["squatB","squat1","volPush","volPull"].includes(k) && st("fd_push").done ? 1 : 0;
-const musBlock = (k, kind, o) => { const M = musSt(), d = MUS[k], lv = Math.min(d.lv.length - 1, M.lv[k] != null ? M.lv[k] : musLv0(k)), reps = o.deload ? d.r[0] : Math.max(d.r[0], Math.min(d.r[1], M.r[k] || d.r[0])), b = drillBlock(k, false), E = S.equip || {};
+const musBlock = (k0, kind, o) => { const Eq = S.equip || {}, k = k0, mk = k0 === "volSh" && !Eq.band ? "volShP" : k0 === "volArm" && !Eq.band && !Eq.kg ? "volArmT" : k0;   /* sans élastique ni lest : la variante au poids du corps */
+  const M = musSt(), d = MUS[mk], lv = Math.min(d.lv.length - 1, M.lv[mk] != null ? M.lv[mk] : musLv0(mk)), reps = o.deload ? d.r[0] : Math.max(d.r[0], Math.min(d.r[1], M.r[mk] || d.r[0])), b = drillBlock(k, false), E = Eq;
   b.name = d.lv[lv][0]; b.how = d.lv[lv][1] + " Garde une ou deux répétitions en réserve : la dernière reste propre."
-    + (E.kg && lv === d.lv.length - 1 && k !== "ischios" ? " Avec ton lest dès que le haut de la fourchette passe facilement." : "") + (E.rings && k === "volPull" ? " Aux anneaux, c’est le même tirage : plus tu t’inclines, plus c’est dur." : "")
+    + (E.kg && lv === d.lv.length - 1 && !["ischios","volSh","volArm"].includes(k) ? " Avec ton lest dès que le haut de la fourchette passe facilement." : "") + (E.rings && k === "volPull" ? " Aux anneaux, c’est le même tirage : plus tu t’inclines, plus c’est dur." : "")
     + " Fourchette : " + d.r[0] + " à " + d.r[1] + " répétitions" + (DRILLS[k].sides ? " par jambe" : "") + ".";
-  b.sets = b.sets.slice(0, o.deload || (o.bent && (k === "volPush" || k === "volDips")) ? 2 : b.sets.length); b.sets.forEach(x => { x.reps = reps; });   /* jour de planche avec dips ou pompes déjà faits : deux séries de poussée suffisent */
+  b.sets = b.sets.slice(0, o.deload ? 2 : o.bent && (k === "volPush" || k === "volDips") ? 3 : b.sets.length); b.mk = mk; b.sets.forEach(x => { x.reps = reps; });   /* jour de planche avec dips ou pompes déjà faits : une série de poussée en moins */
   b.keep = true; b.mus = kind; return b; };
 // le bloc du jour : jambes ou haut du corps, 2 fois par semaine chacun, jamais deux jours de suite pour le même.
 // Le haut du corps se pose de préférence les jours de force (planche, montées) : l’effort est regroupé, les jours légers restent légers.
@@ -137,7 +145,7 @@ function muscuBlocks(o){ if ((!musOn() && !cardioOn()) || o.mins <= 15 || o.tire
   const kind = begun || (o.heavy ? (upOk && due("up") ? "up" : legsOk && due("legs") ? "legs" : null) : legsOk && due("legs") ? "legs" : upOk && due("up") ? "up" : null) || (legsOk && due("cardio") ? "cardio" : null);
   if (!kind) return []; if (kind === "cardio") return [cardioBlock(o, upOk)];
   const B = M.log.filter(x => x.k === kind && dayKey(x.t) !== today).length % 2;   /* deux séances qui alternent */
-  return (kind === "legs" ? (B ? ["squat1","pontF"] : ["squatB","ischios","mollets"]) : [B && st("fd_dips").done ? "volDips" : "volPush", "volPull"]).map(k => musBlock(k, kind, o)); }
+  return (kind === "legs" ? (B ? ["squat1","pontF","mollets"] : ["squatB","ischios","mollets"]) : [B && st("fd_dips").done ? "volDips" : "volPush", "volPull", B ? "volArm" : "volSh"].filter(k => k !== "volSh" || (S.equip || {}).band || st("fd_push").done)).map(k => musBlock(k, kind, o)); }   /* les pompes en V inversé attendent les pompes */
 // la première série de musculation du jour s’inscrit au rythme de la semaine
 const musLog = kind => { const M = musSt(), today = dayKey(nowS()); if (!M.log.some(x => dayKey(x.t) === today)) { M.log.push({t:nowS(), k:kind}); if (M.log.length > 60) M.log = M.log.slice(-60); } };
 // après le ressenti : « juste bien » ajoute une répétition (puis un niveau en haut de la fourchette), « léger » passe au niveau suivant
@@ -145,8 +153,8 @@ function musProgress(kind){ const M = musSt(), today = dayKey(nowS()); if (M.up 
   const vals = wkGet(todayIdx()); let any = false;
   S.bday.blocks.forEach((b, bi) => { if (b.mus !== "cardio" || deloadWeek() || !b.sets.every((_, i) => vals[bi + "-" + i] > 0)) return; any = true; M.cn = (M.cn || 0) + 1;   /* « léger » : palier suivant ; « juste bien » : une séance sur deux */
     if (kind === "easy" || M.cn % 2 === 0) M.lv.cardio = Math.min(CARDIO.length - 1, (M.lv.cardio || 0) + 1); });
-  S.bday.blocks.forEach((b, bi) => { if (!b.mus || !MUS[b.dk] || deloadWeek() || !b.sets.every((_, i) => vals[bi + "-" + i] > 0)) return; any = true;
-    const k = b.dk, d = MUS[k], lv = M.lv[k] != null ? M.lv[k] : musLv0(k), r = M.r[k] || d.r[0], top = lv >= d.lv.length - 1;
+  S.bday.blocks.forEach((b, bi) => { const k = b.mk || b.dk; if (!b.mus || !MUS[k] || deloadWeek() || !b.sets.every((_, i) => vals[bi + "-" + i] > 0)) return; any = true;
+    const d = MUS[k], lv = M.lv[k] != null ? M.lv[k] : musLv0(k), r = M.r[k] || d.r[0], top = lv >= d.lv.length - 1;
     if (kind === "easy" ? !top : r >= d.r[1] && !top) { M.lv[k] = lv + 1; M.r[k] = d.r[0]; } else M.r[k] = Math.min(d.r[1], r + (kind === "easy" ? 2 : 1)); });
   if (any) M.up = today; }
 function builtinBlocks(){
