@@ -29,16 +29,19 @@ function skyMap(o){
       fg.push('<text class="cstr" fill="' + (r.col || "#c9c3dc") + '" text-anchor="middle"><textPath href="#' + id + '" startOffset="50%">' + r.name + '</textPath></text>'); } });
   (o.links || []).forEach(l => bg.push('<path d="' + l.d + '" stroke="' + (l.lit ? l.col : "#8a84a3") + '" stroke-width="1.2" fill="none" stroke-dasharray="2 5" opacity="' + (l.lit ? .8 : .35) + '"/>'));
   // les fils : allumés (avec un halo) quand le chemin est ouvert, en pointillé pâle sinon
-  (o.paths || []).forEach(p => { if (p.lit) glow.push('<path d="' + p.d + '" stroke="' + p.col + '" stroke-width="7" fill="none" opacity=".5" filter="url(#' + K + 'g)"/>');
+  // l’itinéraire vers le but : un fil d’or en pointillés qui avance doucement, par-dessus les autres
+  const route = []; (o.paths || []).filter(p => p.route).forEach(p => { route.push('<path class="cstroute" d="' + p.d + '" fill="none"/>'); });
+  (o.paths || []).filter(p => !p.route).forEach(p => { if (p.lit) glow.push('<path d="' + p.d + '" stroke="' + p.col + '" stroke-width="7" fill="none" opacity=".5" filter="url(#' + K + 'g)"/>');
     fg.push('<path d="' + p.d + '" stroke="' + (p.lit ? p.col : "#6e6884") + '" stroke-width="' + (p.lit ? 2.6 : 1.6) + '" fill="none" stroke-linecap="round"' + (p.lit ? "" : ' stroke-dasharray="1 6" opacity=".8"') + '/>'); });
   // des mots couchés le long d’un chemin (le nom d’une ligne, au pied de son rayon)
   (o.texts || []).forEach((x, i) => { const id = K + "t" + i; defs.push('<path id="' + id + '" d="' + x.d + '"/>');
     fg.push('<text class="cstt" fill="' + x.col + '" text-anchor="' + (x.anchor || "middle") + '"><textPath href="#' + id + '" startOffset="' + (x.off || "50%") + '">' + x.text + '</textPath></text>'); });
   (o.dots || []).forEach(d => fg.push('<circle cx="' + f0(d.x) + '" cy="' + f0(d.y) + '" r="' + d.r + '" fill="' + d.col + '"/>'));
-  world.insertAdjacentHTML("beforeend", '<svg class="cste" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true"><defs>' + defs.join("") + '</defs>' + bg.join("") + glow.join("") + fg.join("") + '</svg>');
+  world.insertAdjacentHTML("beforeend", '<svg class="cste" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true"><defs>' + defs.join("") + '</defs>' + bg.join("") + glow.join("") + fg.join("") + route.join("") + '</svg>');
   // le cœur
   // « Toi » : une épingle posée sur ta prochaine étoile, qui garde sa taille à tous les zooms (comme « vous êtes ici » sur un plan)
-  if (o.pin) { const pn = el("div","cstpin", o.pin.text); pn.style.left = o.pin.x + "px"; pn.style.top = o.pin.y + "px"; if (!o.panel.rows.some(r => r.go)) pn.setAttribute("aria-hidden","true"); world.append(pn); }
+  // des épingles qui gardent leur taille à tous les zooms : « Toi » sur ta prochaine étoile, « Ton but » sur le sommet visé
+  (o.pins || (o.pin ? [o.pin] : [])).forEach(q => { const pn = el("div","cstpin" + (q.cls ? " " + q.cls : ""), q.text); pn.style.left = q.x + "px"; pn.style.top = q.y + "px"; pn.setAttribute("aria-hidden","true"); world.append(pn); });
   if (o.center) { const h = el("div","csth"); h.style.left = (o.center.x != null ? o.center.x : C) + "px"; h.style.top = (o.center.y != null ? o.center.y : C) + "px"; h.append(el("b",null, o.center.big), el("span",null, o.center.small)); world.append(h); }
   // des noms posés dans le ciel (sommets des lignes, titres des massifs), qui ne captent pas le doigt
   (o.tags || []).forEach(g => { const t = el("span","cstg" + (g.big ? " big" : ""), g.text); t.style.left = g.x + "px"; t.style.top = g.y + "px"; t.style.color = g.col; world.append(t); });
@@ -93,7 +96,11 @@ function skyMap(o){
     q.onclick = e => { e.stopPropagation(); showLegend(); }; if (o.legendFirst && o.legendFirst()) requestAnimationFrame(showLegend); }
   // se poser sur un point du ciel (la prochaine étoile, par défaut)
   wrap.goTo = (x, y, nk) => { const w = wrap.clientWidth || 360, h = wrap.clientHeight || 520; k = nk || o.k0 || 0.62; tx = w / 2 - x * k; ty = h / 2 - y * k; apply(); keep(); };
-  requestAnimationFrame(() => { if (st0 && st0.k) apply(); else wrap.goTo(o.focus ? o.focus[0] : C, o.focus ? o.focus[1] : C); });
+  // première ouverture : cadrer deux points (toi et ton but) dans l’écran, entre le panneau du haut et la barre du bas
+  const frame = f => { const w = wrap.clientWidth || 360, h = wrap.clientHeight || 520, top = 150, bot = 120, dx = Math.abs(f[2] - f[0]) + 160, dy = Math.abs(f[3] - f[1]) + 160;
+    k = Math.max(kMin, Math.min(f[4] || 0.8, (w - 24) / dx, (h - top - bot) / dy)); tx = w / 2 - (f[0] + f[2]) / 2 * k; ty = top + (h - top - bot) / 2 - (f[1] + f[3]) / 2 * k; apply(); keep(); };
+  wrap.frame = frame;
+  requestAnimationFrame(() => { if (st0 && st0.k) apply(); else if (o.frame) frame(o.frame); else wrap.goTo(o.focus ? o.focus[0] : C, o.focus ? o.focus[1] : C); });
   return wrap;
 }
 // le plein écran : un titre et une ligne qui flottent en haut, un bouton pour revenir à l’autre vue
@@ -183,6 +190,10 @@ function figSky(nextId){
       html:live ? (s === "done" ? '<b class="cstok">' + lnIcon("check", 12) + '</b>' : "") : s === "done" ? lnIcon("check", 12) : "",
       fill:live ? b => { const sp = el("span","sp"); sp.dataset.pose = poseId(id); sp.dataset.anim = id; sp.dataset.lk = lk ? 1 : ""; b.prepend(sp); sprPaint(sp, size); } : null,
       name:m.name, side:[0, 1], aria:m.name + (s === "done" ? ", validée" : s === "skip" ? ", passée : pas besoin avec ton matériel" : cur ? ", ta prochaine figure" : s === "open" ? ", ouverte" : ", pas encore ouverte"), tap:() => quick(id)}; });
+  // l’itinéraire : tout ce qui reste entre toi et ton but (prérequis non validés, sans les variantes ni les étapes passées grâce au matériel)
+  const goal = goalTop(), rt = new Set([...reqsOf(goal), goal].filter(id => pos[id] && !st(id).done && !MS[id].alt && !eqSkip(id)));
+  rt.forEach(id => (MS[id].req || []).forEach(r => { if (pos[r] && (rt.has(r) || pass(r))) { const a = pos[r], b = pos[id]; paths.push({d:"M" + M(a) + "C" + M([a[0], (a[1] + b[1]) / 2]) + " " + M([b[0], (a[1] + b[1]) / 2]) + " " + M(b), route:true}); } }));
+  nodes.forEach(n => { if (rt.has(n.id)) n.cls += " route"; if (n.id === goal) n.cls += " goal"; });
   // la carte d’une étoile : où elle en est, ce qu’il manque (à toucher), ce qu’elle ouvre, et la fiche
   const chip = (id, go) => { const b = el("button","cstch", MS[id].name); b.style.setProperty("--c", colOf(id)); if (stOf[id] === "done") b.classList.add("done"); b.onclick = e => { e.stopPropagation(); go(id); }; return b; };
   const card = (n, go, close) => { const id = n.id, s = stOf[id], c = el("div"), hd = el("div","cstch0"), miss = (MS[id].req || []).filter(r => !reqDone(r)), op = (unl[id] || []).filter(r => !reqDone(r));
@@ -199,11 +210,13 @@ function figSky(nextId){
   const bar = go => { if (!nextId) return null; const b = el("button"); b.append(el("span",null,"Prochaine"), el("b",null, MS[nextId].name)); b.onclick = e => { e.stopPropagation(); wrap.pick(nextId); }; return b; };
   const ids = sid => SKY_LINES.find(x => x[0] === sid)[2].flatMap(l => l[1]), row = (name, sid) => { const xs = ids(sid), d = xs.filter(id => st(id).done).length, g = Y.groups[sid]; return {name, col:SKY_COL[sid], p:d / xs.length, title:name + " : " + d + "/" + xs.length, go:g ? () => wrap.goTo(g.cx, (g.by + g.top) / 2, 0.42) : null}; };   // toucher une jauge : on survole son massif
   const all = Object.keys(pos), wrap = skyMap({key:"fs", W, H, nebs, paths, dots, tags, nodes, pick:true, card, bar, kMin:0.12, far:0.42, close:1.05, k0:0.8,
-    center:{big:"Départ", small:"", x:Y.toi[0], y:Y.toi[1]}, pin:nextId && pos[nextId] ? {x:pos[nextId][0], y:pos[nextId][1] - 34, text:"Toi"} : null,
-    legend:skyLegend("Lire le ciel", "De bas en haut : plus on monte, plus c’est dur.", [["maj","Une figure phare"],["ok","Validée"],["op","Ouverte : tu peux la travailler"],["cur","Toi : ta prochaine figure"],["nr","À un pas"],["far","Plus tard, dans la brume"],["th","Fil lumineux : chemin ouvert"]],
+    center:{big:"Départ", small:"", x:Y.toi[0], y:Y.toi[1]},
+    pins:[nextId && pos[nextId] ? {x:pos[nextId][0], y:pos[nextId][1] - 34, text:"Toi"} : null, pos[goal] && !st(goal).done ? {x:pos[goal][0], y:pos[goal][1] - 40, text:"Ton but", cls:"goal"} : null].filter(Boolean),
+    frame:(a => [a[0], a[1], pos[goal] ? pos[goal][0] : a[0], pos[goal] ? pos[goal][1] : a[1] - 600, 0.75])(nextId && pos[nextId] ? pos[nextId] : Y.toi),
+    legend:skyLegend("Lire le ciel", "De bas en haut : plus on monte, plus c’est dur.", [["maj","Une figure phare"],["ok","Validée"],["op","Ouverte : tu peux la travailler"],["cur","Toi : ta prochaine figure"],["rt","Pointillés d’or : ton itinéraire jusqu’au but"],["nr","À un pas"],["far","Plus tard, dans la brume"],["th","Fil lumineux : chemin ouvert"]],
       "Touche une étoile : ce qu’il te manque, ce qu’elle ouvre. Mots de gym : tuck = groupé, straddle = jambes écartées, pike = jambes serrées tendues, lean = penché en avant, planche = le corps à l’horizontale sur les mains (pas la planche du yoga).", () => { S.skyHelp = 1; save(); }),
     legendFirst:() => !S.skyHelp,
     panel:{head:all.filter(id => !MS[id].alt && st(id).done).length + "/" + all.filter(id => !MS[id].alt).length, sub:"validées", rows:[row("Tronc","trunk"), row("Un bras","onearm"), row("Planche","planche"), row("Force","press"), row("Combo","ultime")]},
-    view:{get:() => S.skyV, set:v => { S.skyV = v; }}, focus:nextId && pos[nextId] ? [pos[nextId][0], pos[nextId][1] - 110] : Y.toi});
+    view:{get:() => S.skyV && S.skyV.v === 2 ? S.skyV : null, set:v => { S.skyV = Object.assign(v, {v:2}); }},   /* v2 : la nouvelle ouverture (toi et ton but) s’applique une fois à tous */ focus:nextId && pos[nextId] ? [pos[nextId][0], pos[nextId][1] - 110] : Y.toi});
   return wrap;
 }

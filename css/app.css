@@ -979,3 +979,16 @@ label.vid input[type=checkbox]{width:24px;height:24px}
 .cstn.skip{width:12px;height:12px;background:transparent;box-shadow:inset 0 0 0 1.5px var(--nring);opacity:.6}
 .cstn.skip i{display:none}
 .cstp button.cstpr{pointer-events:auto;min-height:44px;color:inherit;text-align:left}
+/* l’itinéraire vers ton but : pointillés d’or qui avancent, étoiles du chemin sorties de la brume, épingle « Ton but » au sommet */
+.cstroute{stroke:var(--acc);stroke-width:3;stroke-linecap:round;stroke-dasharray:1 9;opacity:.95;filter:drop-shadow(0 0 4px var(--acc));animation:cstrt 1.6s linear infinite}
+@keyframes cstrt{to{stroke-dashoffset:-20}}
+.cstn.route.far,.cstn.route.near{opacity:1;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--acc) 80%,transparent)}
+.cstn.mn.route.far{width:12px;height:12px;background:var(--n2)}
+.cstn.goal{box-shadow:inset 0 0 0 3px var(--acc),0 0 0 6px var(--nnode),0 0 0 8px var(--acc),0 0 30px 6px color-mix(in srgb,var(--acc) 55%,transparent)}
+.cstn.goal i{display:block}
+.cstpin.goal{background:var(--n2);color:var(--ntx);box-shadow:inset 0 0 0 2px var(--acc),0 0 14px color-mix(in srgb,var(--acc) 50%,transparent)}
+.cstpin.goal::after{box-shadow:inset -2px -2px 0 0 var(--acc)}
+.cstleg i.lg-rt{width:22px;height:3px;border-radius:2px;background:repeating-linear-gradient(90deg,var(--acc) 0 3px,transparent 3px 7px)}
+/* de loin, les noms des massifs gardent une taille lisible */
+.cstg.big{transform:translate(-50%,-50%) scale(max(1, calc(.45 / var(--k, 1))))}
+@media (prefers-reduced-motion:reduce){.cstroute{animation:none}}
