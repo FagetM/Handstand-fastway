@@ -196,16 +196,17 @@ function render(){
         b.sets.forEach(s=>{ secs += (s.rest || 20) + (s.goal && b.kind === "hold" ? s.goal : s.dur ? sDur(s, day.scale) * (s.sides ? 2 : 1) : 25); });
         const skp = vals[bi + "-0"] === -1; if (skp) g.querySelector(".td").textContent = "Passé aujourd’hui";
         r.append(art, g); if (skp) r.classList.add("skp"); else if (done >= b.sets.length) r.classList.add("ok"); list.append(r); });
-      { const nx = list.querySelector(".trow:not(.ok):not(.skp)"); if (nx) nx.classList.add("cur"); }   // l’exercice qui vient pulse, comme ta prochaine étoile
+      { const nx = list.querySelector(".trow:not(.ok):not(.skp)"); if (nx) { nx.classList.add("cur");
+          if (S.endDay !== dayKey(nowS())) { nx.setAttribute("role","button"); nx.tabIndex = 0; nx.setAttribute("aria-label", (dn ? "Reprendre : " : "Démarrer : ") + nx.querySelector(".tn2").textContent); nx.onclick = () => startGuided(); nx.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); startGuided(); } }; } } }   // l’exercice qui vient pulse, comme ta prochaine étoile
       nc.append(list);
       // gilet lesté : s’il n’est pas là aujourd’hui, un toucher et les exercices lestés passent en version lente sans charge
       if ((S.equip || {}).kg && (noVest() || day.blocks.some(b => b.dk && DRILLS[b.dk].eq === "kg"))) { const v = el("button","vest" + (noVest() ? " off" : "")); v.setAttribute("aria-pressed", noVest());
         v.append(el("b",null, noVest() ? "Sans gilet aujourd’hui" : "Gilet lesté prévu"), el("span",null, noVest() ? "Dips et pompes en version lente. Touche si tu l’as finalement." : "Pas de gilet sous la main ? Touche pour la version sans charge."));
         v.onclick = () => setNoVest(!noVest()); nc.append(v); }
       const stopped = S.endDay === dayKey(nowS()) && dn > 0 && dn < tot;   /* arrêtée en route, ressenti donné : elle est finie pour aujourd’hui */
-      const bt = el("button","btn big" + (dn >= tot || stopped ? " done" : ""), dn >= tot ? "Séance faite. Voir mon parcours" : stopped ? "Séance terminée. Voir mon parcours" : dn ? "Reprendre (" + dn + " / " + tot + ")" : "Démarrer" + " (" + Math.max(5, Math.round(estSecs(day.blocks) / 60)) + " min)"); 
-      bt.onclick = () => { if (dn >= tot || stopped) { showTab("path"); return; } startGuided(); }; nc.append(bt);
-      if (stopped) { nc.append(el("div","tmeta","Arrêtée après " + dn + " séries sur " + tot + ". C’est compté.")); const re = el("button","lnk","Reprendre quand même"); re.onclick = () => startGuided(); nc.append(re); }
+      const bt = el("button","btn big top" + (dn >= tot || stopped ? " done" : ""), dn >= tot ? "Séance faite. Voir mon parcours" : stopped ? "Séance terminée. Voir mon parcours" : dn ? "Reprendre (" + dn + " / " + tot + ")" : "Démarrer" + " (" + Math.max(5, Math.round(estSecs(day.blocks) / 60)) + " min)"); 
+      bt.onclick = () => { if (dn >= tot || stopped) { showTab("path"); return; } startGuided(); }; nc.insertBefore(bt, list);   /* au-dessus de la liste : il ne flotte plus par-dessus les exercices */
+      if (stopped) { nc.insertBefore(el("div","tmeta","Arrêtée après " + dn + " séries sur " + tot + ". C’est compté."), list); const re = el("button","lnk","Reprendre quand même"); re.onclick = () => startGuided(); nc.append(re); }
       else if (dn && dn < tot) { const fin = el("button","lnk","Terminer la séance ici"); fin.onclick = () => { selDay = todayIdx(); endSession(); }; nc.append(fin); }   // finir plus tôt : le ressenti est demandé, la séance compte
       if (dn >= tot && P.builtin) { const sw = softWeek() < 2, z = el("button","zenhint"); z.append(el("b",null, sw ? "Souplesse douce, 20 min" : "Récup active, 8 min"), el("span",null, sw ? softWeek() + " sur 2 cette semaine" : "Mobilité après l’effort")); z.onclick = () => openZen(sw ? "souple" : "recup"); nc.append(z); }
       if (dn >= tot) nc.append(el("div","tmeta", daySummary()));

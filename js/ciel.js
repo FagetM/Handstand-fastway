@@ -73,7 +73,7 @@ function skyMap(o){
   if (o.pick) world.querySelectorAll(".cstpin[data-pick]").forEach(pn => { pn.onclick = e => { if (wrap.dataset.moved) return; e.stopPropagation(); pick(pn.dataset.pick); }; });
   if (o.pick) { wrap.addEventListener("click", e => { if (!wrap.dataset.moved && wrap.classList.contains("sel") && !e.target.closest(".cstcard,.cstz,.csttop,.cstn")) clear(); }); dock(); wrap.pick = id => { if (k < 0.6) { const x = btn[id]; if (x) wrap.goTo(x.n.x, x.n.y, 0.8); } pick(id); }; }
   // le panneau de bord : le total, et une jauge par secteur
-  if (o.panel) { const pn = el("div","cstp"), hd = el("div","cstph"); if (!o.panel.rows.some(r => r.go)) pn.setAttribute("aria-hidden","true"); hd.append(el("b",null, o.panel.head), el("span",null, o.panel.sub)); pn.append(hd);
+  if (o.panel) { wrap.classList.add("pan"); const pn = el("div","cstp"), hd = el("div","cstph"); if (!o.panel.rows.some(r => r.go)) pn.setAttribute("aria-hidden","true"); hd.append(el("b",null, o.panel.head), el("span",null, o.panel.sub)); pn.append(hd);
     o.panel.rows.forEach(r => { const x = el(r.go ? "button" : "div","cstpr"), bar = el("i"); if (r.go) { x.onclick = e => { e.stopPropagation(); r.go(); }; x.setAttribute("aria-label", r.title); } x.style.setProperty("--c", r.col); bar.style.setProperty("--p", r.p); x.title = r.title || r.name; x.append(el("span",null, r.name), bar); pn.append(x); });
     wrap.append(pn); }
   // déplacer au doigt, zoomer à deux doigts ou à la molette ; boutons + − ⤢ ; de loin, seuls les grands noms restent

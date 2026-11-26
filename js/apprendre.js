@@ -101,7 +101,8 @@ function constellation(){
 function renderVoiePath(box, v){ const L = LS(), ls = lessonsOf(v), next = ls.find(l => !L.done[l.id]);
   const back = el("button","lnback","‹ Toutes les voies"); back.onclick = () => { L.open = null; save(); renderLearn(); window.scrollTo(0, 0); };
   const hd = el("div","lnvh"), ic = el("span","lnic"); ic.innerHTML = lnIcon(v.ic); const t = el("div"); t.append(el("h2",null,v.name), el("span","mut", v.sub)); hd.append(ic, t);
-  box.append(back); revCard(box); box.append(hd); let k = 0;
+  if (L.list) { const top = el("div","lntop"), tg = el("button","lnview","Vue constellation"); tg.onclick = () => { L.open = null; L.list = false; save(); renderLearn(); window.scrollTo(0, 0); }; top.append(back, tg); box.append(top); } else box.append(back);
+  revCard(box); box.append(hd); let k = 0;
   v.units.forEach(u => { box.append(el("div","lnunit", u.name)); const p = el("div","lnpath");
     u.lessons.forEach(l => { const done = !!L.done[l.id], cur = next && next.id === l.id, lock = !done && !cur, b = el("button","lnn" + (done ? " done" : cur ? " cur" : " lk"));
       b.style.marginLeft = [0, 22, 34, 22, 0, -22, -34, -22][k++ % 8] + "%";

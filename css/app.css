@@ -1015,3 +1015,8 @@ dialog>#toast{top:auto;bottom:16px;transform:translate(-50%,140%)}dialog>#toast.
 #sdSkip{margin-top:8px}
 .cstn i.hid{visibility:hidden}
 .trow.skp{opacity:.55}
+.cst.pan .cstp{right:12px}.cst.pan .cstz{top:80px}.cst.full.pan .cstz{top:calc(144px + env(safe-area-inset-top))}
+.cst.pan .cstpr{flex:1 1 0}.cst.pan .cstp button.cstpr{min-width:44px}
+.lntop{display:flex;align-items:center;justify-content:space-between;gap:12px}.lntop .lnview{margin:0}
+.next .btn.big.top{position:static;margin:0 0 12px;box-shadow:var(--shadow)}
+.trow.cur[role="button"]{cursor:pointer}
