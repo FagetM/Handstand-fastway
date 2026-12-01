@@ -36,6 +36,43 @@ Object.entries(CHESTS).forEach(([sid, [slot, id, name]])=>{ const w = WARD.find(
 const wardOk = (need, Z) => !need || (need === "quest" ? Z.badges.some(b=>b.ok && b.id.startsWith("goal_")) : typeof need === "string" ? need.startsWith("l:") ? (([, id, k]) => MS[id] && lvlOf(MS[id]) >= +k)(need.split(":")) : need.startsWith("m:") ? st(need.slice(2)).done : (need.startsWith("c:") ? (chestOpen(SEC[need.slice(2)]) || (S.chests || []).includes(need.slice(2))) : (Z.badges.find(b=>b.id === need.slice(2)) || {}).ok) : Z.lvl >= need);
 const FIT0 = {skin:"s2", hair:"short", hairc:"brown", top:"tee_w", bottom:"short_k", feet:"bare", wrists:"none", head:"none", face:"none", extra:"none"};
 const fit = () => Object.assign({}, FIT0, S.fit || {});
+// ---------- Le chemin des programmes, à bulles : un rond par programme (cadenas, anneau de progression), et dessous les paliers de celui du jour ----------
+const PG_ORDER = ["equilibre","planche-master-n1","planche-master-n2","planche-master-n3","planche-domination","planche-routine","quest-for-the-press","etirements-debutant","etirements-avance","detente"];
+const PG_ART = {"planche-master-n1":["pl_tuck"], "planche-master-n2":["pl_adv"], "planche-master-n3":["pl_straddle"], "planche-domination":["pl_lean"], "planche-routine":["pl_full"], "quest-for-the-press":["pr_straddle"],
+  "etirements-debutant":["z_pancake","z_pan1"], "etirements-avance":["z_frontsplit","f_front"], detente:["z_chiot","z_chiot"]};
+const pgArt = (id, size) => { const a = id === "equilibre" ? [MS[goalTop()] ? goalTop() : "in_str60"] : PG_ART[id] || ["in_str60"], sp = el("span","sp"); sp.dataset.anim = a[0]; sp.dataset.pose = a[1] || poseId(a[0]); sp.dataset.lk = ""; sp.dataset.still = "1"; sprPaint(sp, size); return sp; };
+// où en est un programme : palier courant sur le nombre de paliers ; pour « Ma séance », les figures du but
+const pgProg = (id, pr) => { if (id === "equilibre") { const ms = goalOf().ms.filter(x => !eqSkip(x)); return ms.length ? ms.filter(x => st(x).done).length / ms.length : 0; }
+  const n = (pr.steps || []).length, k = ((pg().by[id] || {}).step || 0); return pr.zen || n < 2 ? 0 : Math.min(1, k / n); };
+function progPath(all){ const w = el("div","pgwrap"), strip = el("div","pgpath"), tip = el("div","pgtip"); tip.hidden = true; strip.setAttribute("role","group"); strip.setAttribute("aria-label","Tes programmes");
+  const ids = PG_ORDER.filter(id => all[id]).concat(Object.keys(all).filter(id => !PG_ORDER.includes(id)));
+  ids.forEach(id => { const pr = all[id], lock = progLock(id), on = P.id === id, b = el("button","pgn" + (on ? " on" : "") + (lock ? " lk" : "")), ring = el("span","pgr"); ring.style.setProperty("--p", pgProg(id, pr).toFixed(3)); ring.append(pgArt(id, 52));
+    if (lock) ring.append(icon("lock","pgk")); if (on) b.append(el("span","pgb","Aujourd’hui")); b.append(ring, el("b",null, pr.name));
+    { const n = (pr.steps || []).length, k = ((pg().by[id] || {}).step || 0); if (!pr.zen && !pr.builtin && n > 1 && !lock) b.append(el("em",null,"palier " + (Math.min(k, n - 1) + 1) + " sur " + n)); }
+    b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", pr.name + (lock ? ", verrouillé" : on ? ", programme du jour" : ""));
+    b.onclick = () => { if (lock) { tip.textContent = ""; tip.hidden = false; const miss = progReq(id).filter(x => MS[x] && !st(x).done); tip.append(icon("lock","pgk"), el("span",null, "« " + pr.name + " » s’ouvre après : " + lock + "."));
+        if (miss.length) { const go = el("button","lnk","Voir sur le Parcours"); go.onclick = () => { showTab("path"); goHere(miss[0]); }; tip.append(go); } return; }
+      if (on) return; if (dayStarted()) { if (!confirm("Ta séance du jour est commencée. Passer à « " + pr.name + " » ?")) return; } pg().cur = id; save(); render(); }; strip.append(b); });
+  // sans programme personnel sur ce téléphone : une bulle pour les charger
+  if (!Object.keys(PS).length) { const b = el("button","pgn add"), ring = el("span","pgr"); ring.append(el("span","pgplus","+")); b.append(ring, el("b",null,"Mes programmes")); b.setAttribute("aria-label","Charger mes programmes personnels");
+    b.onclick = () => { S.sessOpen = true; save(); renderSess(); const f = document.querySelector("#sess form input"); if (f) { f.scrollIntoView({block:"center"}); f.focus(); } }; strip.append(b); }
+  w.append(strip, tip); requestAnimationFrame(() => { const o = strip.querySelector(".pgn.on"); if (o) strip.scrollLeft = o.offsetLeft - strip.clientWidth / 2 + o.offsetWidth / 2; }); return w; }
+const dayStarted = () => { try { return Object.keys(wkGet(todayIdx())).length > 0; } catch (e) { return false; } };
+// les paliers du programme du jour : les étapes d’un programme importé, ou les grandes figures sur ta route pour « Ma séance »
+function stepPath(all){ const w = el("div","pswrap"), row = el("div","pspath"), cap = el("div","pscap"); w.append(row, cap);
+  if (P.builtin) { const gt = goalTop(), Pn = plan(), route = [...reqsOf(gt), gt].filter(id => MS[id] && SKY_MAJ.has(id) && !eqSkip(id)).sort((a, b) => (st(b).done ? 1 : 0) - (st(a).done ? 1 : 0) || (Pn.fin[a] || 999) - (Pn.fin[b] || 999));
+    if (route.length < 2) { w.hidden = true; return w; } const cur = route.find(id => !st(id).done);
+    route.forEach(id => { const d = st(id).done, b = el("button","pst art" + (d ? " done" : id === cur ? " cur" : " far")); b.append(pgArt2(id)); if (d) b.append(icon("check","psk")); b.setAttribute("aria-label", MS[id].name + (d ? ", validée" : id === cur ? ", ton prochain palier" : ", plus tard")); b.onclick = () => quick(id); row.append(b); });
+    const n = route.filter(id => st(id).done).length; cap.append(el("b",null, cur ? "Prochain palier : " + MS[cur].name : "Tous les paliers sont franchis"), el("span",null, n + " sur " + route.length + " franchis"));
+    requestAnimationFrame(() => { const o = row.querySelector(".pst.cur"); if (o) row.scrollLeft = o.offsetLeft - row.clientWidth / 2 + o.offsetWidth / 2; }); return w; }
+  if (P.zen || (P.steps || []).length < 2) { w.hidden = true; return w; }
+  const k = Math.min(pp().step, P.steps.length - 1);
+  P.steps.forEach((s, i) => { const lock = stepLock(P.id, i), b = el("button","pst" + (i < k ? " done" : i === k ? " cur" : lock ? " lk" : " far"), i < k ? "" : String(i + 1)); if (i < k) b.append(icon("check","psk")); if (lock && i > k) b.append(icon("lock","psk"));
+    b.setAttribute("aria-label", "Palier " + (i + 1) + " : " + s.name + (i < k ? ", fait" : i === k ? ", en cours" : lock ? ", verrouillé" : "")); if (i === k) b.setAttribute("aria-current","step");
+    b.onclick = () => { if (lock) { toast("Ce palier s’ouvre après : " + lock); return; } if (i === k) return; if (dayStarted() && !confirm("Ta séance du jour est commencée. Passer au palier " + (i + 1) + " ?")) return; pp().step = i; save(); render(); toast("Palier " + (i + 1) + " : " + s.name); }; row.append(b); });
+  const s = P.steps[k]; cap.append(el("b",null, "Palier " + (k + 1) + " sur " + P.steps.length + " : " + s.name)); if (s.goals && s.goals.length) cap.append(el("span",null, "Pour passer au suivant : " + s.goals.map(g => g.name + " " + g.target).join(", ")));
+  requestAnimationFrame(() => { const o = row.querySelector(".pst.cur"); if (o) row.scrollLeft = o.offsetLeft - row.clientWidth / 2 + o.offsetWidth / 2; }); return w; }
+const pgArt2 = id => { const sp = el("span","sp"); sp.dataset.anim = id; sp.dataset.pose = poseId(id); sp.dataset.lk = ""; sp.dataset.still = "1"; sprPaint(sp, 40); return sp; };
 // ---------- Vestiaire visuel : chaque élément est dessiné, aux couleurs du personnage ; les verrouillés se voient aussi ----------
 const WCOL = {w:"#f2f0ea", k:"#2a2a28", g:"#8a8880", o:"#ff5b2e", b:"#3d5f94", v:"#4f7a5b", y:"#dba622", r:"#c0392b", p:"#6a4c93", n:"#22324f", x:"#e58aa8"};
 const WSKIN = {s1:"#f0c8a4", s2:"#d9a074", s3:"#a86e45", s4:"#6b452b"}, WHAIR = {brown:"#3a2a20", black:"#141312", blond:"#c9a45c", red:"#9a4a22", grey:"#9a9892"};
@@ -152,14 +189,15 @@ function render(){
     const nc = $("nextCard"); nc.textContent = ""; pickP(); $("sessToggle").hidden = $("sess").hidden = false;
     const today = todayIdx(), day = pDay(today), vals = wkGet(today), all = allP();
     const tot = day.blocks.reduce((n,b)=>n + b.sets.length, 0), dn = Object.keys(vals).length;
-    nc.append(el("div","lab", "Séance du jour"));   // le jour est déjà dans l’en-tête
+    nc.append(el("div","lab", "Ton chemin"));   // le jour est déjà dans l’en-tête ; dessous : les programmes, puis les paliers
     if (!S.placed && Object.keys(MS).filter(id=>st(id).done).length < 6) { const pb = el("button","place");
       pb.append(el("b",null,"Commence par ton bilan"), el("span",null,"3 minutes environ, tu peux t’arrêter quand tu veux"));
       pb.onclick = () => startPlacement(); nc.append(pb); $("sessToggle").hidden = $("sess").hidden = true; ["cycle","sommet","pJour"].forEach(i => { const e = $(i); if (e) e.hidden = true; });   // avant le bilan : rien d’autre à l’écran
       const sk = el("button","golink","Passer : je pars de zéro"); sk.onclick = () => { S.placed = true; save(); render(); }; nc.append(sk);
       break today; }
+    nc.append(progPath(all), stepPath(all));   /* le chemin des programmes, puis les paliers de celui du jour */
     // quel programme aujourd’hui : une pastille par programme, un seul toucher pour changer
-    const chips = el("div","srcs"); if (P.builtin && !S.moodEdit) chips.hidden = true;   /* l’autre programme se choisit dans les réglages du jour */ Object.keys(all).sort((a,b)=>(progLock(a) ? 1 : 0) - (progLock(b) ? 1 : 0)).forEach(id=>{ const lock = progLock(id), c = el("button","src" + (P.id === id ? " on" : "") + (lock ? " lk" : ""));
+    const chips = el("div","srcs"); chips.hidden = true;   /* remplacées par le chemin à bulles ci-dessus */ if (P.builtin && !S.moodEdit) chips.hidden = true;   /* l’autre programme se choisit dans les réglages du jour */ Object.keys(all).sort((a,b)=>(progLock(a) ? 1 : 0) - (progLock(b) ? 1 : 0)).forEach(id=>{ const lock = progLock(id), c = el("button","src" + (P.id === id ? " on" : "") + (lock ? " lk" : ""));
       if (lock) c.append(icon("lock","lki")); c.append(all[id].name); c.setAttribute("aria-pressed", P.id === id); if (lock) c.setAttribute("aria-label", all[id].name + ", verrouillé");
       c.onclick = () => { if (lock) { toast("« " + all[id].name + " » s’ouvre après : " + lock); return; } pg().cur = id; save(); render(); }; chips.append(c); }); nc.append(chips);
     // météo du corps : comment tu te sens aujourd’hui ? (règle la séance d’équilibre)

@@ -308,6 +308,8 @@ const allP = () => Object.assign({equilibre:builtin(), detente:zenP()}, PS);
 // Un programme s’ouvre quand le parcours y mène : on ne propose pas la planche à quelqu’un qui apprend à monter au mur.
 // Renvoie null si le programme est accessible, sinon ce qu’il faut valider d’abord.
 const needMs = ids => { const miss = ids.filter(id=>!st(id).done); return miss.length ? miss.map(id=>MS[id].name + (MS[id].target ? " " + goalTxt(MS[id]) : "")).join(" + ") : null; };
+// les figures à valider avant qu’un programme s’ouvre
+const progReq = id => id === "planche-domination" || id === "planche-master-n1" ? MS.pl_lean.req : id === "quest-for-the-press" ? MS.pr_straddle.req : id === "planche-master-n2" ? ["pl_tuck"] : id === "planche-master-n3" || id === "planche-routine" ? ["pl_adv"] : [];
 function progLock(id){
   if (id === "equilibre" || id === "detente" || id === "etirements-debutant") return null;
   if (id === "etirements-avance") return cnt().stretch >= 10 || ROM.filter(r => romLv(r.id) >= 2).length >= 2 ? null : "10 séances d’étirements (" + cnt().stretch + " faites), ou deux repères de souplesse au palier 3";
