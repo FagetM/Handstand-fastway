@@ -752,6 +752,7 @@ export function mount(host, opts = {}){
     wall(side){ bandMode = typeof side === "string" && side.startsWith("band") ? (side.slice(5) || "front") : null; bars.visible = side === "bars" || side === "bars_hi"; bars.scale.y = side === "bars_hi" ? 1.95 : 1; wall.visible = typeof side === "number" && !!side; wall.position.z = side > 0 ? 0.42 : -0.42; },
     canvas,
     png(){ return canvas.toDataURL("image/png"); },
+    rig:{pivot, root, spine, neck, limbs, cam},   // les articulations et la caméra, pour habiller le même mouvement d'un autre corps (prototype proto/)
   };
 }
 
