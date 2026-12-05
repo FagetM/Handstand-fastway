@@ -428,8 +428,9 @@ export function mount(host, opts = {}){
   const canvas = renderer.domElement;
   if (DOM) { canvas.style.cssText = "display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab"; canvas.setAttribute("role","img"); host.append(canvas); }
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a84, 1.9));
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x8a8a84, 1.9); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2.5, 5, 4); scene.add(sun);
+  const back = new THREE.DirectionalLight(0xa9c4ff, 1.5); back.position.set(-3, 3.2, -4); back.visible = false; scene.add(back);   // contre-jour froid : il détache la silhouette du personnage sculpté
   // l'ombre portée du personnage sculpté : une seule lampe la projette, sur le socle ou sur un sol invisible
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; sun.shadow.mapSize.set(opts.manual ? 512 : 1024, opts.manual ? 512 : 1024);
   Object.assign(sun.shadow.camera, {left:-2.2, right:2.2, top:2.6, bottom:-1.2, near:0.5, far:14}); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 4;
@@ -457,6 +458,9 @@ export function mount(host, opts = {}){
   const ribbon = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.012, 8, 32), mAcc); ribbon.rotation.x = 1.15; at(ribbon, medal, 0, 0.5, 0.075);
   const coin = cyl(0.042, 0.012, mGold); coin.rotation.x = PI/2; at(coin, medal, 0, 0.385, 0.142);
   const coin2 = cyl(0.036, 0.012, mGold); coin2.rotation.x = PI/2; at(coin2, medal, 0.05, 0.345, 0.146);
+  // sur le personnage sculpté, le ruban descend en V du cou jusqu'à la médaille, posé sur le buste
+  const ribbonV = new THREE.Group(); medal.add(ribbonV); [-1, 1].forEach(s => { const c = new THREE.CatmullRomCurve3([[0.07, 0.585, -0.035], [0.066, 0.575, 0.012], [0.052, 0.535, 0.066], [0.036, 0.49, 0.1], [0.018, 0.44, 0.121], [0, 0.4, 0.127]].map(q => new THREE.Vector3(s * q[0], q[1], q[2])));
+    ribbonV.add(new THREE.Mesh(new THREE.TubeGeometry(c, 20, 0.0085, 6), mAcc)); });
   const neck = grp(root, 0, 0.6, 0);
   at(cyl(0.048, 0.1, mSkin), neck, 0, 0.03, 0);
   const head = at(ball(0.125, mSkin), neck, 0, 0.17, 0); head.scale.set(0.95, 1.05, 1);
@@ -490,8 +494,18 @@ export function mount(host, opts = {}){
   const beard = at(ball(0.085, mChalk), neck, 0, 0.085, 0.062); beard.scale.set(1.05, 1.15, 0.7);
   const mono = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 8, 24), mGold); at(mono, neck, -0.045, 0.186, 0.118);
   // les accessoires de tête, dans un groupe qu'on réduit à la taille de la tête du personnage sculpté (les 5 premiers enfants du cou sont le corps : cou, tête, yeux, cheveux)
-  const hacc = grp(neck, 0, 0, 0); neck.children.slice(5).filter(o => o !== hacc).forEach(o => hacc.add(o));
-  const cape = grp(root, 0, 0.56, -0.13); { const c = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.62), mCape); c.position.y = -0.31; cape.add(c); cape.rotation.x = 0.16; }
+  const hacc = grp(neck, 0, 0, 0); neck.children.slice(5).filter(o => o !== hacc && ![stache, shades, nose, beard, mono].includes(o)).forEach(o => hacc.add(o));
+  const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.131, 28, 18, 0, 2*PI, 0, 1.85), mHair); hairCap.rotation.x = -0.55; hairCap.scale.set(0.95, 0.9, 1); hairCap.position.set(0, 0.168, -0.004); hairCap.visible = false; hacc.add(hairCap);   // sous une casquette ou un casque, des cheveux ras : la mèche sculptée traverserait la calotte
+  // sur le personnage sculpté, le visage est plus étroit et placé plus bas : chaque accessoire a sa place et sa taille propres [objet, position, échelle]
+  const HEADFIT = [[stache, [0, 0.09, 0.108], [0.75, 0.75, 0.75]], [shades, [0, 0.15, 0.106], [0.86, 0.86, 0.86]], [nose, [0, 0.118, 0.128], [0.75, 0.75, 0.75]], [beard, [0, 0.045, 0.055], [0.82, 0.59, 0.61]], [mono, [-0.039, 0.15, 0.108], [0.75, 0.75, 0.75]],
+    [beanie, [0, 0.169, 0], [0.956, 0.88, 0.933]], [headband, null, [1.05, 1, 1.09]]]
+    .map(([o, p1, s1]) => ({o, p0:o.position.clone(), s0:o.scale.clone(), p1:p1 ? new THREE.Vector3(...p1) : o.position.clone(), s1:s1 ? new THREE.Vector3(...s1) : o.scale.clone()}));
+  // la cape : un drapé posé sur les épaules, qui s'évase vers le bas avec quelques plis, tenu par un col
+  const cape = grp(root, 0, 0.56, 0); { const g = new THREE.PlaneGeometry(1, 1, 14, 12), P = g.attributes.position;
+    for (let i = 0; i < P.count; i++) { const u = P.getX(i) * 2, v = 0.5 - P.getY(i), k = 1 - 0.75 * v;   // u : d'une épaule à l'autre (-1 à 1) ; v : du col (0) à l'ourlet (1)
+      P.setXYZ(i, u * (0.165 + 0.1 * v), -0.64 * v, -0.08 - 0.045 * Math.min(1, v / 0.12) - 0.045 * v + 0.06 * u * u * k * k + 0.013 * Math.sin(u * 7) * v); }
+    g.computeVertexNormals(); cape.add(new THREE.Mesh(g, mCape));
+    const col = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.011, 8, 28), mCape); col.rotation.x = PI/2 + 0.3; col.position.set(0, -0.012, -0.004); cape.add(col); }
   const bow = grp(root, 0, 0.575, 0.085); [-1, 1].forEach(s => { const c = cone(0.03, 0.055, mBelt); c.position.x = s*0.035; c.rotation.z = s*PI/2; bow.add(c); }); bow.add(ball(0.014, mBelt));
   const wings = grp(root, 0, 0.44, -0.15); [-1, 1].forEach(s => { const w = ball(0.13, mChalk); w.scale.set(0.75, 1.5, 0.14); w.position.set(s*0.17, 0.04, 0); w.rotation.z = -s*0.55; wings.add(w); });
   const tutu = at(new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.33, 0.1, 28, 1, true), mTutu), root, 0, 0.03, 0);
@@ -529,7 +543,9 @@ export function mount(host, opts = {}){
   [torso, chest, neck, medal, cape, bow, wings, vest, limbs[0].sh, limbs[1].sh].forEach(o => { o.position.y -= 0.2; spine.add(o); });
 
   // ---------- le personnage sculpté : il reprend, os par os, les rotations du mannequin, qui reste le marionnettiste ----------
-  const ATH = {on:false, want:true, model:null}, mLip = M(0.6), BODY = [pelvis, torso, chest, waist, ...neck.children.slice(0, 5)]; let lastFit = null;
+  // un liseré de lumière sur les contours, comme un personnage de dessin animé éclairé de dos
+  const rimFx = m => { m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.8) * 0.3;"); }; return m; };
+  const ATH = {on:false, want:true, model:null, zm:{}}, mLip = M(0.6), BODY = [pelvis, torso, chest, waist, ...neck.children.slice(0, 5)]; let lastFit = null;
   const A_ARM = 38 * PI / 180, A_LEG = 6 * PI / 180, ZAX = new THREE.Vector3(0, 0, 1);
   const _qp = new THREE.Quaternion(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _sp = new THREE.Quaternion(), _v = new THREE.Vector3(), _u = new THREE.Vector3(), _bk = new THREE.Vector3(), _g = new THREE.Vector3(), _c3 = new THREE.Vector3(), _fd = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _dn = new THREE.Vector3(0, -1, 0);
   const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -543,14 +559,26 @@ export function mount(host, opts = {}){
     pivot.add(model); dress(lastFit || {hair:"short"}); dirty = true; }
   // la tenue : chaque zone du corps prend la matière que le vestiaire lui donne ; les formes du mannequin se cachent
   function athDress(o){ const on = ATH.on = !!(ATH.model && ATH.want); if (ATH.model) ATH.model.visible = on;
-    sun.castShadow = on; shadowFloor.visible = on && !!opts.bare; base.receiveShadow = on;   /* vignettes : un sol invisible ; grand format : le socle reçoit l'ombre */
-    limbs.forEach(L => { L.sh.position.x = L.sx * (on ? 0.19 : 0.215); }); hacc.scale.setScalar(on ? 0.72 : 1); hacc.position.set(0, on ? 0.014 : 0, on ? 0.004 : 0);
+    sun.castShadow = on; shadowFloor.visible = on && !!opts.bare; base.receiveShadow = on;
+    // l'éclairage du personnage sculpté : une lampe chaude, un ciel plus doux, un contre-jour ; le mannequin garde sa lumière neutre
+    hemi.color.set(on ? 0xfff3e2 : 0xffffff); hemi.groundColor.set(on ? 0x6c6884 : 0x8a8a84); hemi.intensity = on ? 1.45 : 1.9; sun.color.set(on ? 0xfff0dc : 0xffffff); sun.intensity = on ? 2.1 : 1.6; back.visible = on;   /* vignettes : un sol invisible ; grand format : le socle reçoit l'ombre */
+    limbs.forEach(L => { L.sh.position.x = L.sx * (on ? 0.19 : 0.215); }); if (on) { hacc.scale.set(0.8, 1.02, 0.93); hacc.position.set(0, 0.006, -0.012); } else { hacc.scale.setScalar(1); hacc.position.set(0, 0, 0); }   /* les chapeaux couvrent les cheveux sculptés */
+    HEADFIT.forEach(h => { h.o.position.copy(on ? h.p1 : h.p0); h.o.scale.copy(on ? h.s1 : h.s0); });
+    hairCap.visible = on && o.hairOn && !!o.under;
+    // les accessoires du buste se posent sur les vêtements du personnage sculpté, un peu plus amples que le mannequin
+    { const top = o.tk !== "none"; ribbon.visible = !on; ribbonV.visible = on; medal.position.z = on && !top ? -0.013 : 0; coin.position.set(0, on ? 0.39 : 0.385, on ? 0.129 : 0.142); coin2.position.set(0.05, on ? 0.35 : 0.345, on ? 0.132 : 0.146);
+      belt.position.set(0, on ? 0.04 : 0.09, on ? -0.009 : 0); belt.scale.set(on ? (top ? 1.45 : 1.32) : 1, 1, on ? (top ? 1.07 : 0.95) : 1); knot.position.set(0.03, on ? 0.02 : 0.07, on ? (top ? 0.136 : 0.122) : 0.135);
+      cape.position.z = on ? -0.026 : 0; tutu.position.y = on ? 0 : 0.03; tutu.scale.set(on ? 1.1 : 1, on ? 1.5 : 1, on ? 0.95 : 1);
+      vest.scale.set(on ? 1.14 : 1, 1, on ? 1.22 : 1); }
     if (!on) { BODY.forEach(m => { m.visible = true; }); hairShort.visible = o.hairOn; limbs.forEach(L => { [L.shoulder, L.upper, L.fore, L.hand, L.thumb, L.thigh, L.shin].forEach(m => { m.visible = true; }); }); return; }
     BODY.forEach(m => { m.visible = false; }); limbs.forEach(L => { [L.shoulder, L.upper, L.sleeve, L.fore, L.hand, L.thumb, L.wrist, L.thigh, L.short, L.shin, L.foot, L.sock].forEach(m => { m.visible = false; }); if (!o.clown) L.sole.visible = false; });
-    mLip.color.copy(mSkin.color).multiplyScalar(0.78);
-    const Zm = {skin:mSkin, torso:o.tk === "none" ? mSkin : mTop, sleeve:o.sleeves ? mTop : mSkin, arm:o.long ? mTop : mSkin, short:mBot, leg:o.pants ? mBot : mSkin, ankle:o.shoes || o.socks ? mShoe : o.pants ? mBot : mSkin, foot:o.shoes || o.socks ? mShoe : mSkin,
-      hand:o.wk === "chalk" ? mChalk : o.wk === "box" ? mWrist : mSkin, wrist:o.wk === "wraps" ? mWrist : o.long ? mTop : mSkin, hair:mHair, eye:mDark, eyew:mChalk, brow:mHair, lip:mLip};
-    ATH.meshes.forEach(m => { m.material = Zm[m.userData.zone] || mSkin; m.visible = m.userData.zone !== "hair" || o.hairOn; }); }
+    mLip.color.copy(mSkin.color).multiplyScalar(0.5);
+    const top = o.tk !== "none", Zm = {skin:mSkin, torso:mSkin, sleeve:mSkin, arm:o.long ? mTop : mSkin, leg:o.pants ? mBot : mSkin, ankle:o.shoes || o.socks ? mShoe : o.pants ? mBot : mSkin, foot:o.shoes || o.socks ? mShoe : mSkin,
+      hand:o.wk === "chalk" ? mChalk : o.wk === "box" ? mWrist : mSkin, wrist:o.wk === "wraps" ? mWrist : o.long ? mTop : mSkin, hair:mHair, eye:mDark, eyew:mChalk, brow:mHair, lip:mLip, g_tee:mTop, g_tank:mTop, g_short:mBot};
+    // les vêtements sont des coques : le tee-shirt cache le torse (et les épaules s'il a des manches) ; torse nu, on montre la peau
+    const show = {torso:!top, sleeve:!o.sleeves, g_tee:o.sleeves, g_tank:top && !o.sleeves, hair:o.hairOn && !o.under};
+    ATH.meshes.forEach(m => { const z = m.userData.zone, src = Zm[z] || mSkin, c = ATH.zm[z] || (ATH.zm[z] = rimFx(new THREE.MeshStandardMaterial({vertexColors:true, side:z.startsWith("g_") ? THREE.DoubleSide : THREE.FrontSide})));
+      c.color.copy(src.color); c.roughness = src.roughness; c.metalness = src.metalness; m.material = c; m.visible = show[z] !== false; }); }   /* une matière par zone : elle lit les ombres cuites dans les sommets et prend la couleur du vestiaire */
   function athPose(p){ const {bones, rest, tgt, armQ, P0, model, meshes} = ATH; pivot.updateMatrixWorld(true); pivot.getWorldQuaternion(_qp).invert();
     const segQ = (o, out) => o.getWorldQuaternion(out).premultiply(_qp), loc = (n, par) => bones[n].quaternion.copy(_q.copy(par ? tgt[par] : armQ).invert()).multiply(tgt[n]);
     segQ(root, tgt.pelvis).multiply(rest.pelvis); loc("pelvis", null); segQ(spine, tgt.spine).multiply(rest.spine); loc("spine", "pelvis"); segQ(neck, tgt.head).multiply(rest.head); loc("head", "spine");
@@ -569,7 +597,7 @@ export function mount(host, opts = {}){
     // l'appui : le point le plus bas du personnage (ses mains seules, sur des barres) se pose au niveau où le mannequin a posé le sien
     const set = bars.visible && p.hands > 0.5 ? ATH.hands : meshes; let low = Infinity;
     set.forEach(m => { if (!m.visible) return; m.skeleton.update(); const n = m.geometry.attributes.position.count; for (let k = 0; k < n; k += 3) { m.getVertexPosition(k, _v).applyMatrix4(m.matrixWorld); if (_v.y < low) low = _v.y; } });
-    if (isFinite(low)) { model.position.y += (pivot.position.y - low) / scale; model.updateMatrixWorld(true); } }
+    if (isFinite(low)) { const dy = (pivot.position.y - low) / scale; model.position.y += dy; model.updateMatrixWorld(true); root.position.y += dy; pivot.updateMatrixWorld(true); } }   /* les accessoires, accrochés au mannequin, suivent le même recalage */
   const ready = opts.model === false ? Promise.resolve() : athleteBuffer().then(buf => buf ? new GLTFLoader().parseAsync(buf.slice(0), "") : null).then(g => { if (g) athSetup(g.scene); }).catch(() => {});
 
   // socle : disque + arc de progression vers le niveau suivant
@@ -625,7 +653,7 @@ export function mount(host, opts = {}){
     stache.visible = ck === "stache"; shades.visible = ck === "shades"; nose.visible = ck === "nose"; beard.visible = ck === "beard"; mono.visible = ck === "mono";
     cape.visible = xk === "cape"; bow.visible = xk === "bow"; wings.visible = xk === "wings"; tutu.visible = xk === "tutu"; duck.visible = xk === "duck"; beanie.visible = hk === "beanie"; crown.visible = hk === "crown";
     belt.visible = knot.visible = xk === "belt"; medal.visible = xk === "medal" || xk === "medal2"; coin2.visible = xk === "medal2";
-    lastFit = f; ATH.want = f.body !== "mannequin"; athDress({tk, wk, sleeves, long, pants, shoes, socks, clown, hairOn:hairShort.visible});
+    lastFit = f; ATH.want = f.body !== "mannequin"; athDress({tk, wk, sleeves, long, pants, shoes, socks, clown, hairOn:hairShort.visible, under:hk === "cap" || hk === "prop" || hk === "viking"});
   }
   function colors(){ wall.material.color.set(cssv("--mut") || "#918e86"); barM.color.set(cssv("--mut") || "#918e86"); const a = cssv("--acc") || "#ff5b2e"; mAcc.color.set(a); ringM.color.set(a); soft.color.set(cssv("--line") || "#2c2c29"); }
 

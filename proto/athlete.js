@@ -21,7 +21,10 @@ export async function mountAthlete(host, A, url) {
   const mat = new THREE.Mesh(new THREE.CircleGeometry(1.15, 64), new THREE.MeshStandardMaterial({color:0x3b3357, roughness:0.9})); mat.rotation.x = -Math.PI / 2; mat.position.y = -0.002; mat.receiveShadow = true; scene.add(mat);
 
   const gltf = await new GLTFLoader().loadAsync(url), model = gltf.scene, holder = new THREE.Group(); holder.matrixAutoUpdate = false; holder.add(model); scene.add(holder);
-  const bones = {}, meshes = []; model.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh) { meshes.push(o); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
+  // tenue du prototype : tee-shirt blanc et short noir ; le débardeur et la peau cachée sous le tee-shirt restent invisibles
+  const SKIN = 0xc98a5e, COL = {g_tee:0xf4f1ea, g_short:0x26262b, hair:0x4a3222, brow:0x4a3222, eye:0x1b1b22, eyew:0xffffff, lip:0x6e4a35}, HIDE = {g_tank:1, torso:1, sleeve:1};
+  const bones = {}, meshes = []; model.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh) { const z = o.material.name; meshes.push(o); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.visible = !HIDE[z];
+    o.material = new THREE.MeshStandardMaterial({color:COL[z] || SKIN, roughness:0.8, vertexColors:true, side:z.startsWith("g_") ? THREE.DoubleSide : THREE.FrontSide}); } });
   model.updateMatrixWorld(true);
   const rest = {}; Object.entries(bones).forEach(([n, b]) => { rest[n] = b.getWorldQuaternion(new THREE.Quaternion()); });
   const armQ = bones.pelvis.parent.getWorldQuaternion(new THREE.Quaternion()), P0 = bones.pelvis.getWorldPosition(new THREE.Vector3());
