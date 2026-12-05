@@ -19,8 +19,8 @@ def mat(name, hexc, rough=0.6):
     m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes.get("Principled BSDF")
     c = [int(hexc[i:i + 2], 16) / 255 for i in (1, 3, 5)]; c = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c]   # sRGB → linéaire
     b.inputs["Base Color"].default_value = (*c, 1); b.inputs["Roughness"].default_value = rough; b.inputs["Metallic"].default_value = 0; return m
-ZONES = ["skin", "torso", "sleeve", "arm", "short", "leg", "foot", "ankle", "hand", "wrist", "hair", "eye", "brow", "lip"]
-ZCOL = {"skin":"#d9a074", "torso":"#f2f0ea", "sleeve":"#f2f0ea", "arm":"#d9a074", "short":"#1d1d1b", "leg":"#d9a074", "foot":"#d9a074", "ankle":"#d9a074", "hand":"#d9a074", "wrist":"#d9a074", "hair":"#3a2a20", "eye":"#16120f", "brow":"#3a2a20", "lip":"#b0705a"}
+ZONES = ["skin", "torso", "sleeve", "arm", "short", "leg", "foot", "ankle", "hand", "wrist", "hair", "eye", "brow", "lip", "eyew"]
+ZCOL = {"skin":"#d9a074", "torso":"#f2f0ea", "sleeve":"#f2f0ea", "arm":"#d9a074", "short":"#1d1d1b", "leg":"#d9a074", "foot":"#d9a074", "ankle":"#d9a074", "hand":"#d9a074", "wrist":"#d9a074", "hair":"#3a2a20", "eye":"#16120f", "brow":"#3a2a20", "lip":"#b0705a", "eyew":"#f4f2ec"}
 MATS = [mat(z, ZCOL[z], 0.3 if z == "eye" else 0.62) for z in ZONES]; ZI = {z: i for i, z in enumerate(ZONES)}
 
 def obj_from(v, f, name):
@@ -54,13 +54,15 @@ def cut(co, no, keep):   # coupe les facettes proches (keep = test sur le centre
     for f in faces: geom.update(f.edges); geom.update(f.verts)
     bmesh.ops.bisect_plane(bm, geom=list(geom), dist=1e-5, plane_co=co, plane_no=no, clear_inner=False, clear_outer=False)
 cut(B((0, 1.045, 0)), Vector((0, 0, 1)), lambda c: abs(c.x) < 0.24)                    # la taille
-COL_R = 0.092
-def col_r(c):   # distance à l'axe du cou : le col est un cylindre un peu penché vers l'avant
-    h = c.z - 1.50; return math.hypot(c.x, (c.y - (0.01 - 0.10 * h)) * 0.92)
-for v in bm.verts:   # encolure ronde : on amène les sommets voisins sur le cercle du col
-    if 1.455 < v.co.z < 1.64 and abs(v.co.x) < 0.2:
-        r = col_r(v.co); g = r - COL_R
-        if abs(g) < 0.0065 and r > 1e-4: h = v.co.z - 1.50; cy = 0.01 - 0.10 * h; k = COL_R / r; v.co.x *= k; v.co.y = cy + (v.co.y - cy) * k
+COL_R, COL_N = 0.079, 16
+COL_AX = Vector((0, -0.10, 1)).normalized(); COL_O = Vector((0, 0.01, 1.50)); COL_E1 = Vector((1, 0, 0)); COL_E2 = COL_AX.cross(COL_E1).normalized()
+COL_PL = [(COL_O + COL_R * (math.cos(t) * COL_E1 + math.sin(t) * COL_E2), math.cos(t) * COL_E1 + math.sin(t) * COL_E2) for t in [2 * math.pi * k / COL_N for k in range(COL_N)]]
+def col_r(c):   # > COL_R hors du col : le col est un prisme à douze pans autour d'un axe un peu penché vers l'avant
+    return COL_R + max((c - p).dot(n) for p, n in COL_PL)
+def col_ang(c): r = c - COL_O; return math.atan2(r.dot(COL_E2), r.dot(COL_E1))
+for k, (p, n) in enumerate(COL_PL):
+    t = 2 * math.pi * k / COL_N
+    cut(p, n, lambda c, t=t: 1.455 < c.z < 1.64 and abs(c.x) < 0.2 and abs((col_ang(c) - t + math.pi) % (2 * math.pi) - math.pi) < math.pi / COL_N * 3.2)
 SLEEVE, WR0, HEM, SOCK, ANK = 0.135, 0.178, 0.21, 0.30, 0.395   # longueurs le long du bras et de la jambe
 for i in J:
     j = J[i]; side = lambda c, j=j: c.x * j["s"] > 0
@@ -119,7 +121,8 @@ def piece(zone, at3, scale, rot=(0, 0, 0), lift=0.001, seg=12):   # une petite p
     for p in e.data.polygons: p.material_index = ZI[zone]; p.use_smooth = True
     parts.append(e)
 for s in (1, -1):
-    piece("eye", (s * 0.031, 1.706, 0.09), (0.0075, 0.004, 0.0062))
+    piece("eyew", (s * 0.031, 1.706, 0.09), (0.0098, 0.0042, 0.0058), lift=0.0002)
+    piece("eye", (s * 0.0305, 1.706, 0.09), (0.0046, 0.0032, 0.0048), lift=0.0026)
     piece("brow", (s * 0.032, 1.7235, 0.09), (0.0155, 0.0035, 0.0032), rot=(0, s * -0.16, 0))
 piece("lip", (0, 1.649, 0.095), (0.019, 0.004, 0.0038))
 select(hair, parts); bpy.ops.object.join(); rigid = bpy.context.active_object; bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)

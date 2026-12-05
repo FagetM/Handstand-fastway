@@ -430,6 +430,10 @@ export function mount(host, opts = {}){
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a84, 1.9));
   const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2.5, 5, 4); scene.add(sun);
+  // l'ombre portée du personnage sculpté : une seule lampe la projette, sur le socle ou sur un sol invisible
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; sun.shadow.mapSize.set(opts.manual ? 512 : 1024, opts.manual ? 512 : 1024);
+  Object.assign(sun.shadow.camera, {left:-2.2, right:2.2, top:2.6, bottom:-1.2, near:0.5, far:14}); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 4;
+  const shadowFloor = new THREE.Mesh(new THREE.CircleGeometry(3, 40), new THREE.ShadowMaterial({opacity:0.3})); shadowFloor.rotation.x = -PI / 2; shadowFloor.position.y = 0.002; shadowFloor.receiveShadow = true; shadowFloor.visible = false; scene.add(shadowFloor);
 
   const M = n => new THREE.MeshStandardMaterial({roughness:n, metalness:0.03});
   const mSkin = M(0.6), mTop = M(0.85), mBot = M(0.85), mShoe = M(0.7), mAcc = M(0.6), mHair = M(0.9), mDark = M(0.4), mGold = M(0.35), soft = M(0.95);
@@ -529,7 +533,7 @@ export function mount(host, opts = {}){
   const A_ARM = 38 * PI / 180, A_LEG = 6 * PI / 180, ZAX = new THREE.Vector3(0, 0, 1);
   const _qp = new THREE.Quaternion(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _sp = new THREE.Quaternion(), _v = new THREE.Vector3(), _u = new THREE.Vector3(), _bk = new THREE.Vector3(), _g = new THREE.Vector3(), _c3 = new THREE.Vector3(), _fd = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _dn = new THREE.Vector3(0, -1, 0);
   const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  function athSetup(model){ const bones = {}, meshes = []; model.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh) { o.frustumCulled = false; o.userData.zone = o.material.name; meshes.push(o); } });
+  function athSetup(model){ const bones = {}, meshes = []; model.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh) { o.frustumCulled = false; o.userData.zone = o.material.name; o.castShadow = o.receiveShadow = true; meshes.push(o); } });
     if (!bones.pelvis || !meshes.length) return; model.updateMatrixWorld(true);
     const rest = {}, tgt = {}; Object.entries(bones).forEach(([n, b]) => { rest[n] = b.getWorldQuaternion(new THREE.Quaternion()); tgt[n] = new THREE.Quaternion(); });
     // de la pose de repos du modèle (bras à 38°, jambes à 6°) à la pose zéro du mannequin (membres à la verticale) ; la main : l'os le long du bras, la paume vers le corps
@@ -539,12 +543,13 @@ export function mount(host, opts = {}){
     pivot.add(model); dress(lastFit || {hair:"short"}); dirty = true; }
   // la tenue : chaque zone du corps prend la matière que le vestiaire lui donne ; les formes du mannequin se cachent
   function athDress(o){ const on = ATH.on = !!(ATH.model && ATH.want); if (ATH.model) ATH.model.visible = on;
+    sun.castShadow = on; shadowFloor.visible = on && !!opts.bare; base.receiveShadow = on;   /* vignettes : un sol invisible ; grand format : le socle reçoit l'ombre */
     limbs.forEach(L => { L.sh.position.x = L.sx * (on ? 0.19 : 0.215); }); hacc.scale.setScalar(on ? 0.72 : 1); hacc.position.set(0, on ? 0.014 : 0, on ? 0.004 : 0);
     if (!on) { BODY.forEach(m => { m.visible = true; }); hairShort.visible = o.hairOn; limbs.forEach(L => { [L.shoulder, L.upper, L.fore, L.hand, L.thumb, L.thigh, L.shin].forEach(m => { m.visible = true; }); }); return; }
     BODY.forEach(m => { m.visible = false; }); limbs.forEach(L => { [L.shoulder, L.upper, L.sleeve, L.fore, L.hand, L.thumb, L.wrist, L.thigh, L.short, L.shin, L.foot, L.sock].forEach(m => { m.visible = false; }); if (!o.clown) L.sole.visible = false; });
     mLip.color.copy(mSkin.color).multiplyScalar(0.78);
     const Zm = {skin:mSkin, torso:o.tk === "none" ? mSkin : mTop, sleeve:o.sleeves ? mTop : mSkin, arm:o.long ? mTop : mSkin, short:mBot, leg:o.pants ? mBot : mSkin, ankle:o.shoes || o.socks ? mShoe : o.pants ? mBot : mSkin, foot:o.shoes || o.socks ? mShoe : mSkin,
-      hand:o.wk === "chalk" ? mChalk : o.wk === "box" ? mWrist : mSkin, wrist:o.wk === "wraps" ? mWrist : o.long ? mTop : mSkin, hair:mHair, eye:mDark, brow:mHair, lip:mLip};
+      hand:o.wk === "chalk" ? mChalk : o.wk === "box" ? mWrist : mSkin, wrist:o.wk === "wraps" ? mWrist : o.long ? mTop : mSkin, hair:mHair, eye:mDark, eyew:mChalk, brow:mHair, lip:mLip};
     ATH.meshes.forEach(m => { m.material = Zm[m.userData.zone] || mSkin; m.visible = m.userData.zone !== "hair" || o.hairOn; }); }
   function athPose(p){ const {bones, rest, tgt, armQ, P0, model, meshes} = ATH; pivot.updateMatrixWorld(true); pivot.getWorldQuaternion(_qp).invert();
     const segQ = (o, out) => o.getWorldQuaternion(out).premultiply(_qp), loc = (n, par) => bones[n].quaternion.copy(_q.copy(par ? tgt[par] : armQ).invert()).multiply(tgt[n]);

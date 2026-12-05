@@ -4,7 +4,7 @@
 import numpy as np
 from skimage import measure
 
-VOX = 0.005
+VOX = 0.004
 X0, X1, Y0, Y1, Z0, Z1 = -0.74, 0.74, -0.03, 1.88, -0.23, 0.25
 xs = np.arange(X0, X1, VOX, dtype=np.float32); ys = np.arange(Y0, Y1, VOX, dtype=np.float32); zs = np.arange(Z0, Z1, VOX, dtype=np.float32)
 
@@ -69,9 +69,10 @@ for s in (-1, 1):
     ell(D, E, (0.04, 0.04, 0.04), 0.015)
     rc(D, E, W, 0.04, 0.027, 0.02)
     ell(D, E + 0.075 * d + 0.004 * F, (0.085, 0.042, 0.04), 0.016, axes=ax)                  # ventre de l'avant-bras
-    ell(D, W + 0.058 * d, (0.058, 0.0165, 0.042), 0.014, axes=ax)                            # paume
-    ell(D, W + 0.14 * d, (0.058, 0.0135, 0.037), 0.012, axes=ax)                             # doigts (moufle)
-    rc(D, W + 0.028 * d + 0.03 * F, W + 0.098 * d + 0.058 * F, 0.0155, 0.0115, 0.012)        # pouce
+    ell(D, W + 0.052 * d, (0.054, 0.0165, 0.042), 0.014, axes=ax)                            # paume
+    for fz, fl, fa in ((0.030, 0.074, 0.10), (0.010, 0.082, 0.03), (-0.010, 0.076, -0.04), (-0.030, 0.060, -0.12)):   # index, majeur, annulaire, auriculaire : écart sur la paume, longueur, éventail
+        k0 = W + 0.094 * d + fz * F; dirf = d * np.cos(fa) + F * np.sin(fa); rc(D, k0, k0 + fl * dirf, 0.0082, 0.0066, 0.004)
+    rc(D, W + 0.026 * d + 0.03 * F, W + 0.092 * d + 0.062 * F, 0.0125, 0.0085, 0.008)        # pouce
 
 # ---- jambes
 for s in (-1, 1):
@@ -103,7 +104,11 @@ def mesh(Dv, name):
 bv, bf = mesh(D, "corps")
 
 # ---- cheveux : une calotte un peu plus large que le crâne, coupée à la ligne des cheveux
-Hh = new(); ell(Hh, (0, 1.735, -0.014), (0.084, 0.104, 0.102), 0.01)
+Hh = new(); ell(Hh, (0, 1.735, -0.014), (0.084, 0.104, 0.102), 0.012)
+ell(Hh, (0.012, 1.803, 0.042), (0.06, 0.036, 0.056), 0.02)             # mèche du dessus, un peu de côté
+ell(Hh, (-0.03, 1.812, -0.012), (0.05, 0.03, 0.062), 0.02)             # du volume à l'arrière
+ell(Hh, (0.04, 1.79, -0.05), (0.04, 0.04, 0.05), 0.02)
+for s in (-1, 1): ell(Hh, (s * 0.073, 1.714, 0.024), (0.014, 0.036, 0.022), 0.012)   # pattes
 sl, P = box((0, 1.73, 0), np.array([0.13, 0.16, 0.16])); cut = (1.772 + 0.69 * (P[..., 2] - 0.085)) - P[..., 1]   # > 0 sous la ligne des cheveux
 Hh[sl] = np.maximum(Hh[sl], cut.astype(np.float32))
 hv, hf = mesh(Hh, "cheveux")
