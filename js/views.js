@@ -35,7 +35,7 @@ function unlockedPoses(){ const out = [["stand","Debout"]], seen = new Set(["sta
 Object.entries(CHESTS).forEach(([sid, [slot, id, name]])=>{ const w = WARD.find(x=>x.slot === slot); if (w && !w.items.some(it=>it[0] === id)) w.items.push([id, name, "c:" + sid]); });
 const wardOk = (need, Z) => !need || (need === "quest" ? Z.badges.some(b=>b.ok && b.id.startsWith("goal_")) : typeof need === "string" ? need.startsWith("l:") ? (([, id, k]) => MS[id] && lvlOf(MS[id]) >= +k)(need.split(":")) : need.startsWith("m:") ? st(need.slice(2)).done : (need.startsWith("c:") ? (chestOpen(SEC[need.slice(2)]) || (S.chests || []).includes(need.slice(2))) : (Z.badges.find(b=>b.id === need.slice(2)) || {}).ok) : Z.lvl >= need);
 const FIT0 = {skin:"s2", hair:"short", hairc:"brown", top:"tee_w", bottom:"short_k", feet:"bare", wrists:"none", head:"none", face:"none", extra:"none"};
-const fit = () => Object.assign({}, FIT0, S.fit || {});
+const fit = () => Object.assign({}, FIT0, S.fit || {}, {body:S.perso === "mannequin" ? "mannequin" : "athlete"});   /* le corps : personnage sculpté, ou l’ancien mannequin (Réglages) */
 // ---------- Le chemin des programmes, à bulles : un rond par programme (cadenas, anneau de progression), et dessous les paliers de celui du jour ----------
 const PG_ORDER = ["equilibre","planche-master-n1","planche-master-n2","planche-master-n3","planche-domination","planche-routine","quest-for-the-press","etirements-debutant","etirements-avance","detente"];
 const PG_ART = {"planche-master-n1":["pl_tuck"], "planche-master-n2":["pl_adv"], "planche-master-n3":["pl_straddle"], "planche-domination":["pl_lean"], "planche-routine":["pl_full"], "quest-for-the-press":["pr_straddle"],
@@ -313,7 +313,7 @@ function openMs(id){
   const fg = $("dFig"); fg.textContent = "";
   { const pz = poseId(id);
     if (SPR[id]) { const sp = el("span","sp demo"); sp.dataset.pose = pz; sp.dataset.anim = id; sp.dataset.lk = ""; sprPaint(sp, 132); fg.append(sp); }
-    else if (pz !== "stand") { const im = el("img","demo"); im.alt = ""; im.width = im.height = 132; im.src = "anim/" + (animOn() && STILLS.has(pz) ? "demo_" : "still_") + stillOf(pz) + ".webp"; im.onerror = () => { im.remove(); const f2 = figure(id); if (f2) fg.append(f2); }; fg.append(im); }
+    else if (pz !== "stand") { const im = el("img","demo"); im.alt = ""; im.width = im.height = 132; im.src = "anim/" + (animOn() && STILLS.has(pz) && S.perso === "mannequin" ? "demo_" : "still_") + stillOf(pz) + ".webp";   /* les démonstrations animées montrent l’ancien mannequin */ im.onerror = () => { im.remove(); const f2 = figure(id); if (f2) fg.append(f2); }; fg.append(im); }
     else { const f2 = figure(id); if (f2) fg.append(f2); } }
   const dv = $("dVid"); dv.textContent = "";
   (m.img||[]).forEach(src=>{ const im = el("img","ph"); im.src = src; im.alt = "Exemple : " + m.name; im.loading = "lazy"; dv.append(im); });

@@ -2,6 +2,12 @@
 // habillable (tenue choisie dans le vestiaire) et capable de fêter un passage de niveau.
 // Chargé à la demande ; si WebGL ou ce module manquent, l'app garde la silhouette 2D.
 import * as THREE from "./vendor/three.module.min.js";
+import { GLTFLoader } from "./vendor/GLTFLoader.js";
+
+// Le personnage sculpté (perso/athlete.glb, fabriqué par tools/perso3d/) : un fichier chargé une fois, relu pour chaque scène.
+// S'il manque, le mannequin en formes simples reste à l'écran.
+let ATH_BUF = null;
+const athleteBuffer = () => ATH_BUF || (ATH_BUF = fetch(new URL("./perso/athlete.glb", import.meta.url)).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null));
 
 const PI = Math.PI;
 // Angles en radians. pitch : bascule du corps vers l'avant (π = tête en bas). arm / hip : flexion (négatif = vers l'avant).
@@ -479,6 +485,8 @@ export function mount(host, opts = {}){
   const nose = at(ball(0.03, mRed), neck, 0, 0.158, 0.125);
   const beard = at(ball(0.085, mChalk), neck, 0, 0.085, 0.062); beard.scale.set(1.05, 1.15, 0.7);
   const mono = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 8, 24), mGold); at(mono, neck, -0.045, 0.186, 0.118);
+  // les accessoires de tête, dans un groupe qu'on réduit à la taille de la tête du personnage sculpté (les 5 premiers enfants du cou sont le corps : cou, tête, yeux, cheveux)
+  const hacc = grp(neck, 0, 0, 0); neck.children.slice(5).filter(o => o !== hacc).forEach(o => hacc.add(o));
   const cape = grp(root, 0, 0.56, -0.13); { const c = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.62), mCape); c.position.y = -0.31; cape.add(c); cape.rotation.x = 0.16; }
   const bow = grp(root, 0, 0.575, 0.085); [-1, 1].forEach(s => { const c = cone(0.03, 0.055, mBelt); c.position.x = s*0.035; c.rotation.z = s*PI/2; bow.add(c); }); bow.add(ball(0.014, mBelt));
   const wings = grp(root, 0, 0.44, -0.15); [-1, 1].forEach(s => { const w = ball(0.13, mChalk); w.scale.set(0.75, 1.5, 0.14); w.position.set(s*0.17, 0.04, 0); w.rotation.z = -s*0.55; wings.add(w); });
@@ -515,6 +523,49 @@ export function mount(host, opts = {}){
   // articulation de la taille : le haut du corps (torse, cou, épaules) peut se cambrer ou s'arrondir par rapport au bassin
   const spine = grp(root, 0, 0.2, 0);
   [torso, chest, neck, medal, cape, bow, wings, vest, limbs[0].sh, limbs[1].sh].forEach(o => { o.position.y -= 0.2; spine.add(o); });
+
+  // ---------- le personnage sculpté : il reprend, os par os, les rotations du mannequin, qui reste le marionnettiste ----------
+  const ATH = {on:false, want:true, model:null}, mLip = M(0.6), BODY = [pelvis, torso, chest, waist, ...neck.children.slice(0, 5)]; let lastFit = null;
+  const A_ARM = 38 * PI / 180, A_LEG = 6 * PI / 180, ZAX = new THREE.Vector3(0, 0, 1);
+  const _qp = new THREE.Quaternion(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _sp = new THREE.Quaternion(), _v = new THREE.Vector3(), _u = new THREE.Vector3(), _bk = new THREE.Vector3(), _g = new THREE.Vector3(), _c3 = new THREE.Vector3(), _fd = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _dn = new THREE.Vector3(0, -1, 0);
+  const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  function athSetup(model){ const bones = {}, meshes = []; model.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh) { o.frustumCulled = false; o.userData.zone = o.material.name; meshes.push(o); } });
+    if (!bones.pelvis || !meshes.length) return; model.updateMatrixWorld(true);
+    const rest = {}, tgt = {}; Object.entries(bones).forEach(([n, b]) => { rest[n] = b.getWorldQuaternion(new THREE.Quaternion()); tgt[n] = new THREE.Quaternion(); });
+    // de la pose de repos du modèle (bras à 38°, jambes à 6°) à la pose zéro du mannequin (membres à la verticale) ; la main : l'os le long du bras, la paume vers le corps
+    const sides = limbs.map((L, i) => { const sx = L.sx, a = new THREE.Vector3(sx * Math.sin(A_ARM), -Math.cos(A_ARM), 0), pn = new THREE.Vector3(-sx * Math.cos(A_ARM), -Math.sin(A_ARM), 0), c = new THREE.Vector3().crossVectors(a, pn);
+      return {i, qa:new THREE.Quaternion().setFromAxisAngle(ZAX, -sx * A_ARM), ql:new THREE.Quaternion().setFromAxisAngle(ZAX, -sx * A_LEG), handRestInv:new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a, pn, c)).invert()}; });
+    Object.assign(ATH, {model, bones, meshes, rest, tgt, sides, armQ:bones.pelvis.parent.getWorldQuaternion(new THREE.Quaternion()), P0:bones.pelvis.getWorldPosition(new THREE.Vector3()), hands:meshes.filter(m => m.userData.zone === "hand")});
+    pivot.add(model); dress(lastFit || {hair:"short"}); dirty = true; }
+  // la tenue : chaque zone du corps prend la matière que le vestiaire lui donne ; les formes du mannequin se cachent
+  function athDress(o){ const on = ATH.on = !!(ATH.model && ATH.want); if (ATH.model) ATH.model.visible = on;
+    limbs.forEach(L => { L.sh.position.x = L.sx * (on ? 0.19 : 0.215); }); hacc.scale.setScalar(on ? 0.72 : 1); hacc.position.set(0, on ? 0.014 : 0, on ? 0.004 : 0);
+    if (!on) { BODY.forEach(m => { m.visible = true; }); hairShort.visible = o.hairOn; limbs.forEach(L => { [L.shoulder, L.upper, L.fore, L.hand, L.thumb, L.thigh, L.shin].forEach(m => { m.visible = true; }); }); return; }
+    BODY.forEach(m => { m.visible = false; }); limbs.forEach(L => { [L.shoulder, L.upper, L.sleeve, L.fore, L.hand, L.thumb, L.wrist, L.thigh, L.short, L.shin, L.foot, L.sock].forEach(m => { m.visible = false; }); if (!o.clown) L.sole.visible = false; });
+    mLip.color.copy(mSkin.color).multiplyScalar(0.78);
+    const Zm = {skin:mSkin, torso:o.tk === "none" ? mSkin : mTop, sleeve:o.sleeves ? mTop : mSkin, arm:o.long ? mTop : mSkin, short:mBot, leg:o.pants ? mBot : mSkin, ankle:o.shoes || o.socks ? mShoe : o.pants ? mBot : mSkin, foot:o.shoes || o.socks ? mShoe : mSkin,
+      hand:o.wk === "chalk" ? mChalk : o.wk === "box" ? mWrist : mSkin, wrist:o.wk === "wraps" ? mWrist : o.long ? mTop : mSkin, hair:mHair, eye:mDark, brow:mHair, lip:mLip};
+    ATH.meshes.forEach(m => { m.material = Zm[m.userData.zone] || mSkin; m.visible = m.userData.zone !== "hair" || o.hairOn; }); }
+  function athPose(p){ const {bones, rest, tgt, armQ, P0, model, meshes} = ATH; pivot.updateMatrixWorld(true); pivot.getWorldQuaternion(_qp).invert();
+    const segQ = (o, out) => o.getWorldQuaternion(out).premultiply(_qp), loc = (n, par) => bones[n].quaternion.copy(_q.copy(par ? tgt[par] : armQ).invert()).multiply(tgt[n]);
+    segQ(root, tgt.pelvis).multiply(rest.pelvis); loc("pelvis", null); segQ(spine, tgt.spine).multiply(rest.spine); loc("spine", "pelvis"); segQ(neck, tgt.head).multiply(rest.head); loc("head", "spine");
+    const sp = segQ(spine, _sp);
+    ATH.sides.forEach(({i, qa, ql}) => { const L = limbs[i]; tgt["clav" + i].copy(sp).multiply(rest["clav" + i]); loc("clav" + i, "spine");
+      [["arm", L.sh, qa, "clav" + i], ["fore", L.el, qa, "arm" + i], ["hand", L.wr, qa, "fore" + i], ["thigh", L.hip, ql, "pelvis"], ["shin", L.kn, ql, "thigh" + i], ["foot", L.ank, ql, "shin" + i]].forEach(([n, o, al, par]) => { segQ(o, tgt[n + i]).multiply(al).multiply(rest[n + i]); loc(n + i, par); });
+      // les os d'appoint tournent à mi-course entre le tronc et le membre : l'épaule et la hanche ne s'écrasent pas
+      [["sh", "arm", "clav" + i], ["hp", "thigh", "pelvis"]].forEach(([h, limb, P]) => { const H = h + i, Lb = limb + i; _q2.copy(tgt[P]).multiply(_q.copy(rest[P]).invert()).multiply(rest[Lb]); tgt[H].copy(_q2).slerp(tgt[Lb], 0.5).multiply(_q.copy(rest[Lb]).invert()).multiply(rest[H]); loc(H, P); }); });
+    // une main qui porte le corps se pose à plat : doigts vers l'arrière en équilibre, vers l'avant en planche ou en équerre
+    _u.set(0, 1, 0).applyQuaternion(sp); _bk.set(0, 0, -1).applyQuaternion(sp); _g.set(_u.x - _u.y * _bk.x, 0, _u.z - _u.y * _bk.z);
+    if (_g.lengthSq() > 1e-4) { _g.normalize(); const py = root.getWorldPosition(_c3).y; ATH.sides.forEach(({i, handRestInv}) => { const L = limbs[i]; _fd.set(0, -1, 0).applyQuaternion(segQ(L.el, _q2));
+        const w = sstep(-0.45, -0.8, _fd.y) * sstep(-0.05, -0.2, (L.wr.getWorldPosition(_v).y - py) / scale); if (w <= 0) return;
+        _c3.crossVectors(_g, _dn); _m4.makeBasis(_g, _dn, _c3); _q.setFromRotationMatrix(_m4).multiply(handRestInv).multiply(rest["hand" + i]); tgt["hand" + i].slerp(_q, w);
+        bones["hand" + i].quaternion.copy(_q.copy(tgt["fore" + i]).invert()).multiply(tgt["hand" + i]); }); }
+    model.position.copy(root.position).sub(P0); model.updateMatrixWorld(true);
+    // l'appui : le point le plus bas du personnage (ses mains seules, sur des barres) se pose au niveau où le mannequin a posé le sien
+    const set = bars.visible && p.hands > 0.5 ? ATH.hands : meshes; let low = Infinity;
+    set.forEach(m => { if (!m.visible) return; m.skeleton.update(); const n = m.geometry.attributes.position.count; for (let k = 0; k < n; k += 3) { m.getVertexPosition(k, _v).applyMatrix4(m.matrixWorld); if (_v.y < low) low = _v.y; } });
+    if (isFinite(low)) { model.position.y += (pivot.position.y - low) / scale; model.updateMatrixWorld(true); } }
+  const ready = opts.model === false ? Promise.resolve() : athleteBuffer().then(buf => buf ? new GLTFLoader().parseAsync(buf.slice(0), "") : null).then(g => { if (g) athSetup(g.scene); }).catch(() => {});
 
   // socle : disque + arc de progression vers le niveau suivant
   const base = at(new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.03, 64), soft), scene, 0, -0.016, 0);
@@ -569,6 +620,7 @@ export function mount(host, opts = {}){
     stache.visible = ck === "stache"; shades.visible = ck === "shades"; nose.visible = ck === "nose"; beard.visible = ck === "beard"; mono.visible = ck === "mono";
     cape.visible = xk === "cape"; bow.visible = xk === "bow"; wings.visible = xk === "wings"; tutu.visible = xk === "tutu"; duck.visible = xk === "duck"; beanie.visible = hk === "beanie"; crown.visible = hk === "crown";
     belt.visible = knot.visible = xk === "belt"; medal.visible = xk === "medal" || xk === "medal2"; coin2.visible = xk === "medal2";
+    lastFit = f; ATH.want = f.body !== "mannequin"; athDress({tk, wk, sleeves, long, pants, shoes, socks, clown, hairOn:hairShort.visible});
   }
   function colors(){ wall.material.color.set(cssv("--mut") || "#918e86"); barM.color.set(cssv("--mut") || "#918e86"); const a = cssv("--acc") || "#ff5b2e"; mAcc.color.set(a); ringM.color.set(a); soft.color.set(cssv("--line") || "#2c2c29"); }
 
@@ -652,6 +704,7 @@ export function mount(host, opts = {}){
       const wantY = Math.max(0.42, cy), hy = Math.max(wantY - box.min.y, box.max.y - wantY), wantD = Math.max(1.7, Math.min(5.2, Math.hypot(tmp.x / 2 / cam.aspect, hy) * 1.05 / 0.268 + tmp.z / 2));
       if (camD < 0) { camD = wantD; camY = wantY; camX = cx; camZ = cz; } else { const k = 0.22, kc = 0.45; camD = wantD > camD ? wantD : camD + (wantD - camD) * k; camY += (wantY - camY) * kc; camX += (cx - camX) * kc; camZ += (cz - camZ) * kc; }   /* recule tout de suite, se rapproche en douceur : rien n’est coupé */
       cam.position.set(camX, camY + 0.03, camZ + camD); cam.lookAt(camX, camY, camZ); }
+    if (ATH.on) athPose(p);
   }
   function size(){ const w = OFF ? OFF.w : host.clientWidth || 300, h = OFF ? OFF.h : host.clientHeight || 240; renderer.setSize(w, h, false); cam.aspect = w / h;
     if (opts.bare) { cam.position.set(0, 1.08, 4.25); cam.lookAt(0, 1.06, 0); } else { cam.position.set(0, 1.3, 5.6); cam.lookAt(0, 0.98, 0); }
@@ -753,6 +806,7 @@ export function mount(host, opts = {}){
     canvas,
     png(){ return canvas.toDataURL("image/png"); },
     rig:{pivot, root, spine, neck, limbs, cam},   // les articulations et la caméra, pour habiller le même mouvement d'un autre corps (prototype proto/)
+    ready,   // résolu quand le personnage sculpté est en place (ou a échoué) : les planches d'animation l'attendent
   };
 }
 

@@ -7,6 +7,7 @@ self.onmessage = async e => {
   if (!sc) { self.postMessage({id, error:"no script"}); return; }
   try {
     if (!A || size !== SPN) { size = SPN; A = mount(null, {bare:true, manual:true, yaw:-1.15, loopT:3, offscreen:{canvas:new OffscreenCanvas(SPN, SPN), w:SPN, h:SPN, colors}}); }
+    await A.ready;   // le personnage sculpté est en place (ou absent) avant la première image
     const sheet = new OffscreenCanvas(COLS * SPN, Math.ceil(MAXF / COLS) * SPN), cx = sheet.getContext("2d"), dt = 1 / SPF; let n = 0, hold = -1, g = 0;
     const stillAt = sc.still || sc.s[sc.s.length - 1][0];
     const snap = () => { if (n < MAXF) { A.step(dt); if (hold < 0 && A.holding() && A.at() === stillAt) hold = n; cx.drawImage(A.canvas, (n % COLS) * SPN, Math.floor(n / COLS) * SPN, SPN, SPN); n++; } };

@@ -1,4 +1,4 @@
-# Usage : python body.py, puis python rig.py (dans un environnement Python avec numpy, scikit-image et bpy), puis copier athlete.glb dans proto/.
+# Usage : python body.py, puis python rig.py 14000 athlete.glb (environnement Python avec numpy, scikit-image et bpy), puis copier athlete.glb dans perso/.
 # Sculpte un corps d'athlète par volumes (champs de distance fusionnés en douceur), aux mesures du squelette de avatar3d.js.
 # Repère : celui de three.js (x à droite, y vers le haut, z vers l'avant), en mètres, sol à y = 0. Pose de repos : bras à 38°, jambes à 6°.
 import numpy as np

@@ -36,7 +36,7 @@ import { mount, SCRIPTS } from "../avatar3d.js";
 import { mountAthlete } from "./athlete.js";
 const FIGS = [["b2_str15","Équilibre"],["in_holds","Jambes écartées"],["pl_lean","Planche lean"],["pl_tuck","Tuck planche"],["pl_full","Full planche"],["pr_lsit","L-sit"],["fd_push","Pompes"],["pr_straddle","Montée en force"]].filter(f => SCRIPTS[f[0]]);
 const FIT = {skin:"s2", hair:"short", hairc:"brown", top:"tee_w", bottom:"short_k", feet:"bare", wrists:"none", head:"none", face:"none", extra:"none"};
-const A = mount(document.getElementById("a"), {manual:true, bare:true, yaw:-1.15, loopT:3}); A.set({pose:"stand", fit:FIT, level:6});
+const A = mount(document.getElementById("a"), {manual:true, bare:true, yaw:-1.15, loopT:3, model:false});   /* à gauche : l'ancien mannequin, sans le personnage sculpté */ A.set({pose:"stand", fit:FIT, level:6});
 let B = null, cur = null, wait = 0, last = performance.now();
 function play(id) { cur = id; const sc = SCRIPTS[id]; A.wall(0); A.view(sc.yaw != null ? sc.yaw : -1.15); A.jump(sc.start || "stand"); A.play(sc.s, !sc.cut); wait = 0;
   document.querySelectorAll("#chips button").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === id)); }
