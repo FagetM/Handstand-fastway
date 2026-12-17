@@ -254,10 +254,8 @@ function quick(id){
   const m = MS[id], x = st(id), lk = !x.done && msLocked(m), L = lvls(m), kk = lvlOf(m), box = $("qkBody"); box.textContent = "";
   const art = el("div","qkart"), sp = el("span","sp"); sp.dataset.pose = poseId(id); sp.dataset.anim = id; sp.dataset.lk = ""; sprPaint(sp, 200); art.append(sp);
 
-  const g = el("div","grow"), mst = MAITRES.has(id); g.append(el("div","lab" + (mst ? " qmst" : ""), mst ? "Figure maîtresse, " + (/^[A-Z]{2}/.test(SEC[m.sec].name) ? SEC[m.sec].name : lc1(SEC[m.sec].name)) : SEC[m.sec].name), el("h2",null, m.name));
+  const g = el("div","grow"); g.append(el("div","lab", SEC[m.sec].name), el("h2",null, m.name));
   { const gl = glossOf(m); if (gl) g.append(el("p","mut gloss", gl)); }
-  { const y = yogaOf(id); if (y) { const yl = el("div","qyoga"); yl.append(el("span",null,"En yoga : "), y[0] ? el("b",null,y[0]) : "", y[1] ? el("span",null,(y[0] ? ", " : "") + y[1]) : "", y[2] ? el("span","mut"," (" + y[2] + ")") : ""); g.append(yl); } }
-  if (mst) { art.classList.add("mst"); const wr = el("span","laurel"); wr.innerHTML = laurel(); art.prepend(wr); }   // la figure maîtresse garde sa couronne dans sa fiche
   if (L.length > 1) { const pips = el("div","pips"); L.forEach((v,i)=>{ const p = el("span", i < kk ? "ok" : i === kk ? "now" : ""); p.textContent = unitTxt(m, v); pips.append(p); }); g.append(pips); }
   const w = eta(m); g.append(el("div","mut", x.done ? "" : lk ? ((pw => pw > 52 ? "Un sommet lointain : chaque étape qui y mène compte." : "Verrouillée pour l’instant" + (pw > 0 ? ", ouverture estimée : " + dateTxt(pw) : ""))(plan().start[id] || 0)) : (w > 12 || plateau(id)) && m.type === "hold" && nextStep(m) > x.best && x.best > 0 ? "Niveau " + unitTxt(m, nextStep(m)) + " : il manque " + num(Math.round((nextStep(m) - x.best) * 10) / 10) + " s" : w ? "À ton rythme : " + etaTxt(w) + " pour " + goalTxt(m) + ", " + dateTxt(w) : ""));   /* loin du but : on montre l’écart au prochain niveau, pas une date qui recule */
   // mini-arbre : en haut les figures requises (allumées si validées), reliées à la figure ; un toucher ouvre le parent
@@ -269,7 +267,6 @@ function quick(id){
   const top = el("div","qktop"); top.append(art, g); box.append(top);
   // la photo de la figure, si elle existe : en tête de fiche ; absente, elle disparaît sans laisser de trou
   { const f = el("figure","qkph qkhero"), im = el("img"); im.alt = m.name; im.onerror = () => f.remove(); im.src = photoUrl("but-" + id); f.append(im); box.append(f); }
-  if (HIST[id]) { const h = el("div","qhist" + (mst ? " mst" : "")); h.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14Z"/><path d="M5 19l8-8"/></svg>'; const dh = el("details","qhd"); dh.append(el("summary","lab","Un peu d’histoire"), el("p",null,HIST[id])); h.append(dh); box.append(h); }
   // ce qui bloque, en une ligne : prérequis manquant, critère pas encore atteint, ou rien
   { const D0 = DETAILS[id] || {}, hi = hitInfo(id), blk = el("div","qkblock"), bar = f => { const b = el("div","bar"), i = el("span"); i.style.width = Math.round(Math.min(1, f) * 100) + "%"; b.append(i); blk.append(b); };
     if (x.done) { blk.classList.add("ok"); const nx = SEC[m.sec].ms.map(q=>q.id).find(i=>!reqDone(i) && !msLocked(MS[i])) || goalOf().ms.find(i=>!reqDone(i) && !msLocked(MS[i]));   /* la suite dans la même discipline d abord */ blk.append(el("b",null,"Maîtrisé"), el("p",null, nx ? "Prochaine figure : " + MS[nx].name + "." : "Tout est validé.")); bar(1); }
@@ -328,25 +325,3 @@ function planVis(m, pl, box){ const x = st(m.id);
 const ringSvg = (frac, size, r, w, cls) => { const C = 2*Math.PI*r, c = size/2; return '<svg class="' + (cls || "") + '" viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '" fill="none" aria-hidden="true"><circle cx="' + c + '" cy="' + c + '" r="' + r + '" stroke="var(--line)" stroke-width="' + w + '"/>' + (frac > 0 ? '<circle cx="' + c + '" cy="' + c + '" r="' + r + '" stroke="var(--acc)" stroke-width="' + w + '" stroke-linecap="round" transform="rotate(-90 ' + c + ' ' + c + ')" stroke-dasharray="' + (C*Math.min(1,frac)).toFixed(1) + ' ' + C.toFixed(1) + '"/>' : "") + '</svg>'; };
 const BFAM = [["Régularité",["first","st3","st7","st30"]],["Séances et volume",["se10","se50","s100","s1000"]],["Temps en appui et souplesse",["h10","h60","e10"]],["Étages du parcours",null,"sec_"],["Quêtes en cours",null,"goal_"]];
 const badgeReward = id => { const out = []; WARD.forEach(w=>w.items.forEach(it=>{ if (it[2] === "b:" + id) out.push(it[1]); })); if (id.startsWith("goal_")) out.push("Médaille"); return out; };
-function renderQuest(S0, nextId){
-  const box = $("quest"); box.textContent = "";
-  // badges : un médaillon par objectif, l’anneau montre l’avancement
-  const head = el("h2","sect","Badges"); head.id = "sect-badges"; box.append(head);
-  const got = S0.badges.filter(b=>b.ok).length;
-  box.append(el("p","intro-t", got + " / " + S0.badges.length));
-  // ce qui suit ton but : ta quête toujours visible, les étages et quêtes des autres buts seulement dans « Tous les badges »
-  const myGoal = "goal_" + (S.goal || "both"), mySecs = new Set(goalOf().ms.map(id => MS[id] && MS[id].sec)),
-    mine = b => b.id.startsWith("goal_") ? b.id === myGoal : b.id.startsWith("sec_") ? mySecs.has(b.id.slice(4)) : true;
-  const next3 = new Set(S0.badges.filter(b=>!b.ok && mine(b)).sort((a,b)=>(b.id === myGoal) - (a.id === myGoal) || b.cur / b.max - a.cur / a.max).slice(0, 3).map(b=>b.id)), shown = b => S.allB || b.ok || next3.has(b.id) || b.id === myGoal;
-  BFAM.forEach(([name, ids, pre])=>{ const list = S0.badges.filter(b=>(ids ? ids.includes(b.id) : b.id.startsWith(pre)) && shown(b)); if (!list.length) return;
-    box.append(el("div","lab bfam",name)); const grid = el("div","badges");
-    list.forEach(b=>{ const x = el("button","bdg" + (b.ok ? "" : " off")); x.setAttribute("aria-label", b.name + ", " + (b.ok ? "obtenu" : b.cur + " sur " + b.max));
-      const m = el("span","m"); m.innerHTML = ringSvg(b.ok ? 0 : b.cur / b.max, 76, 35, 4, "rg"); m.append(el("span","gl", b.id.startsWith("goal_") && !b.ok ? b.cur + "/" + b.max : b.g));   /* une quête montre son avancement, pas son étiquette */ if (b.ok) m.append(icon("check","ck"));
-      x.append(m, el("span","bn", b.name), el("span","bc", b.ok ? "Obtenu" : b.id.startsWith("goal_") ? "" : b.t ? mins(b.cur) + " / " + mins(b.max) + " min" : b.cur + "/" + b.max));
-      x.onclick = () => { $("bdG").textContent = b.g; $("bdT").textContent = b.name; $("bdD").textContent = b.desc; $("bdBar").style.width = (b.cur / b.max * 100) + "%";
-        $("bdC").textContent = b.ok ? "Obtenu" : (b.t ? mins(b.cur) + " / " + mins(b.max) + " min" : b.cur + " / " + b.max);
-        const rw = badgeReward(b.id); $("bdR").textContent = "Récompense : 40 points d’expérience" + (rw.length ? ", tenue : " + rw.join(", ") : ""); $("bdDlg").showModal(); };
-      grid.append(x); });
-    box.append(grid); });
-  { const more = el("button","golink", S.allB ? "Moins de badges" : "Tous les badges (" + S0.badges.length + ")"); more.onclick = () => { S.allB = !S.allB; save(); render(); }; box.append(more); }
-}

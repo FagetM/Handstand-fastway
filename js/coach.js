@@ -103,7 +103,8 @@ async function coStart(){
       try { if (navigator.wakeLock) CO.wake = await navigator.wakeLock.request("screen"); } catch(e) {}
       cancelAnimationFrame(CO.raf); CO.raf = requestAnimationFrame(coLoop); coUi(); return true;
     } catch(e) { coStop(); const no = e && (e.name === "NotAllowedError" || e.name === "SecurityError");
-      toast(no ? "Sans accès à la caméra, le coach ne peut pas te voir. Autorise-la dans les réglages du navigateur." : "Le coach n’a pas pu démarrer sur ce téléphone."); return false; }
+      toast(no ? "Sans accès à la caméra, le coach ne peut pas te voir. Chrono à la main ; l’icône caméra le relance." : "Le coach n’a pas pu démarrer sur ce téléphone. Chrono à la main.");
+      S.coach = 0; save(); CO.take = false; coUi(); if (sd && $("sd").open && sd.mode === "idle") openSet(sd.bi, sd.si); return false; }   /* sans caméra : la séance continue comme avant, sans rester bloquée */
     finally { CO.starting = null; } })();
   return CO.starting; }
 function coStop(){ CO.on = false; cancelAnimationFrame(CO.raf); CO.raf = 0; if (CO.stream) CO.stream.getTracks().forEach(t => t.stop()); CO.stream = null; if (CO.vid) CO.vid.srcObject = null;
@@ -111,8 +112,10 @@ function coStop(){ CO.on = false; cancelAnimationFrame(CO.raf); CO.raf = 0; if (
 
 // ---------- la séance : le coach prend la main sur les tenues qu'il sait reconnaître ----------
 // appelé à l'ouverture de chaque série ; vrai si c'est le coach qui lancera le chrono (la séance n'appuie alors pas sur Démarrer toute seule)
+// le coach est là par défaut : il suffit de ne pas l'avoir coupé (icône caméra), et d'un téléphone qui a une caméra
+const coWant = () => S.coach !== 0 && S.coach !== false && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.WebAssembly);
 function coTake(){
-  const b = sd && sd.b, fam = S.coach && sd && !sd.fx && b.kind === "hold" ? coFam(b.ms) : null, rp = S.coach && sd && !fam ? coRepOf(b, sd.s) : null;
+  const b = sd && sd.b, fam = coWant() && sd && !sd.fx && b.kind === "hold" ? coFam(b.ms) : null, rp = coWant() && sd && !fam ? coRepOf(b, sd.s) : null;
   CO.take = !!(fam || rp); CO.fam = fam; CO.inSince = CO.outSince = 0; CO.faultK = ""; CO.good = false; CO.cueT = performance.now();
   CO.rep = rp ? Object.assign(rp, {n:0, z:null, side:1, goal:sd.fx ? sd.s.reps : 0, last:0}) : null;
   if (!CO.take) { CO.redo = null; coUi(); return false; }
@@ -163,8 +166,8 @@ function coDraw(body){ const cv = CO.cv, cx = CO.cx, v = CO.vid; if (!cx || !v.v
   cx.clearRect(0, 0, cv.width, cv.height); const lm = CO.lm; if (!lm) return;
   cx.lineWidth = Math.max(3, cv.width / 120); cx.lineCap = "round"; cx.strokeStyle = CO.ok ? getComputedStyle(document.documentElement).getPropertyValue("--acc").trim() || "#e2b04a" : "rgba(255,255,255,.85)";
   CO_BONES.forEach(([a, b]) => { if (coV(lm[a]) < 0.4 || coV(lm[b]) < 0.4) return; cx.beginPath(); cx.moveTo(lm[a].x * cv.width, lm[a].y * cv.height); cx.lineTo(lm[b].x * cv.width, lm[b].y * cv.height); cx.stroke(); }); }
-function coUi(ok){ CO.ok = !!ok; const box = $("coBox"), btn = $("sdCam"); if (btn) btn.setAttribute("aria-pressed", S.coach ? "true" : "false"); if (!box) return;
-  const show = !!(S.coach && $("sd").open && CO.take); box.hidden = !show; $("sdArt").hidden = show; if (!show) return;
+function coUi(ok){ CO.ok = !!ok; const box = $("coBox"), btn = $("sdCam"); if (btn) btn.setAttribute("aria-pressed", coWant() ? "true" : "false"); if (!box) return;
+  const show = !!(coWant() && $("sd").open && CO.take); box.hidden = !show; $("sdArt").hidden = show; if (!show) return;
   const st = $("coSt"), mode = sd && sd.mode;
   st.textContent = !CO.on ? "Le coach se prépare…" : !CO.lm || performance.now() - CO.seen > 1500 ? "Je ne te vois pas en entier" : mode === "rest" ? "Repos" : CO.rep ? (CO.rep.n ? CO.rep.n + (CO.rep.n > 1 ? " répétitions" : " répétition") : "Je compte") : mode === "run" ? "Je compte" : CO.redo ? "Remonte, ou reste debout pour passer" : ok ? "En position" : "Mets-toi en position";
   st.className = "cost" + (mode === "run" || ok || (CO.rep && CO.rep.n) ? " on" : ""); }
@@ -172,7 +175,7 @@ function coUi(ok){ CO.ok = !!ok; const box = $("coBox"), btn = $("sdCam"); if (b
 // ---------- branchement ----------
 { const box = $("coBox"); if (box) { CO.vid = box.querySelector("video"); CO.cv = box.querySelector("canvas"); CO.cx = CO.cv.getContext("2d"); }
   const btn = $("sdCam"), ok = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.WebAssembly);
-  if (btn) { btn.hidden = !ok; btn.onclick = async () => { S.coach = !S.coach; save();
-    if (S.coach) { toast("Coach caméra : pose le téléphone au sol, de profil, à 2 ou 3 mètres. Dès que tu es en position, le chrono part. L’image reste dans le téléphone."); if (sd && $("sd").open && sd.mode === "idle") coTake(); }
+  if (btn) { btn.hidden = !ok; btn.onclick = async () => { S.coach = coWant() ? 0 : 1; save();
+    if (coWant()) { toast("Coach caméra : pose le téléphone au sol, de profil, à 2 ou 3 mètres. Dès que tu es en position, le chrono part. L’image reste dans le téléphone."); if (sd && $("sd").open && sd.mode === "idle") coTake(); }
     else { coStop(); CO.take = false; coUi(); if (sd && $("sd").open && sd.mode === "idle") openSet(sd.bi, sd.si); } }; } }
 $("sd").addEventListener("close", () => { CO.take = false; coStop(); });

@@ -1,5 +1,8 @@
 // Bilan de départ et profil : sécurité, objectif, matériel, âge, poids, fragilités, puis les figures déjà acquises (vérifiées ensuite en séance).
 "use strict";
+// avant de se renverser : les mêmes, en quatre lignes à parcourir d’un coup d’œil
+const SAFE_LIST = ["Tension mal contrôlée : avis médical d’abord", "Glaucome ou rétine fragile : avis médical", "Nuque fragile : avis médical", "Fourmillements, douleur la nuit : stop, consulte"];
+const safeList = () => { const ul = el("ul","safel"); SAFE_LIST.forEach(t => ul.append(el("li",null,t))); return ul; };
 // Bilan de départ : on parcourt les figures dans l’ordre ; tu dis ce que tu sais faire, l’app valide et se place au bon jalon.
 // Profil en trois touches : il allonge les dates (âge, poids) et ajoute des protections (poignets, coudes, biceps)
 const PROF = [["age","Âge",[["<35","Moins de 35 ans"],["35-50","35 à 50 ans"],[">50","Plus de 50 ans"]]],["poids","Poids",[["<70","Moins de 70 kg"],["70-90","70 à 90 kg"],[">90","Plus de 90 kg"]]]];

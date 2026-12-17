@@ -26,65 +26,39 @@
   <button class="btn" type="submit">Ouvrir</button>
 </form></div>
 
-<header class="top"><div class="wm">Gymnastic <span>Yoga</span></div></header>
+<header class="top"><div class="wm">Gymnastic <span>Yoga</span></div><button class="x setbtn" id="setOpen" aria-label="Réglages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button></header>
 
 <main>
   <section id="v-today" class="view on">
     <div class="appbar" id="updBar" hidden><span class="grow">Une nouvelle version est prête.</span><button id="updGo">Mettre à jour</button></div>
     <div class="appbar" id="insBar" hidden><span class="grow">Installe l’app : plein écran, hors connexion.</span><button id="insGo">Installer</button><button id="insNo" aria-label="Plus tard">×</button></div>
     <div class="appbar off" id="offBar" hidden><span class="grow">Hors connexion : l’app fonctionne, tes séances sont gardées sur le téléphone.</span></div>
-    <header class="vhead"><h2>Aujourd’hui</h2><p class="mut" id="todaySub"></p></header>
-    <figure class="scwrap" aria-live="polite"><div id="scene"></div><figcaption id="sceneCap"></figcaption></figure>
+    <header class="vhead"><h2>Séance</h2><p class="mut" id="todaySub"></p></header>
     <div class="next" id="nextCard"></div>
     <button class="fold-h" id="sessToggle" aria-expanded="false"></button>
     <div id="sess"></div>
     <div id="cycle"></div>
-    <div class="ecoute" id="ecoute" hidden><div class="grow"><b>Écoute après la séance</b><span class="mut">4 minutes allongé : une note pour chaque articulation, un mot pour la séance.</span></div><button class="btn" id="ecGo">Commencer</button><button class="vdel" id="ecNo">Plus tard</button></div>
-    <button class="sommet" id="sommet" hidden></button>
-    <button class="pjour" id="pJour"></button>
     <input type="file" id="pgFile" hidden>
   </section>
 
   <section id="v-path" class="view">
-    <div id="pathTop"></div>
-    <div id="tree"></div>
-  </section>
-
-  <section id="v-voie" class="view">
-    <header class="vhead"><h2>La Voie</h2><p class="mut">Écouter, respirer, réfléchir, et un jour transmettre.</p></header>
-    <div id="voie"></div>
-  </section>
-
-  <section id="v-learn" class="view">
-    <header class="vhead"><h2>Apprendre</h2><p class="mut">Des voies et des formations, en petites leçons.</p></header>
-    <div id="learn"></div>
-  </section>
-
-  <section id="v-me" class="view">
-    <header class="vhead"><h2>Profil</h2><p class="mut" id="meSub">Ton niveau, tes records, ta souplesse, tes réglages.</p></header>
-    <div class="goal">
-      <div id="av3d" hidden><button class="wbtn" id="fitOpen">Vestiaire</button></div>
-      <div class="hero">
-        <div class="av" id="av"></div>
-        <div class="grow">
-          <div class="lab" id="lvRank"></div>
-          <div class="disp lv" id="lvNum"></div>
-          <div class="bar"><i id="xpBar"></i></div>
-          <div class="mut" id="xpTxt"></div>
-        </div>
-      </div>
-      <div id="sceneMini" class="scmini" aria-hidden="true"></div>
-      <div class="tiles">
-        <div class="tile"><b class="disp" id="stStreak">0</b><span>jours fidèles</span></div>
-        <div class="tile"><b class="disp" id="stWeek">0</b><span>séances cette semaine</span></div>
-        <div class="tile"><b class="disp" id="stDone">0</b><span>figures validées</span></div>
-      </div>
-    </div>
+    <header class="vhead"><h2>Progrès</h2><p class="mut" id="progSub"></p></header>
+    <div id="prog"></div>
     <div class="block" id="records"></div>
-    <div class="block" id="souple"></div>
     <button class="btn line" id="histOpen" style="margin-top:16px;width:100%">Historique des séances</button>
-    <div id="quest"></div>
-    <details class="reglages"><summary class="sect">Réglages</summary>
+  </section>
+</main>
+
+<dialog id="setDlg">
+  <div style="display:flex;gap:12px;align-items:flex-start">
+    <div class="grow"><h2>Réglages</h2></div>
+    <button class="x" id="setX" aria-label="Fermer"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2l12 12M14 2L2 14"/></svg></button>
+  </div>
+    <div class="block">
+      <h2>Mon objectif</h2>
+      <label class="mut" for="goalSel">Les séances suivent ce chemin ; ce qui est acquis ailleurs est entretenu.</label>
+      <select id="goalSel"><option value="both">Tout : le combo ultime</option><option value="planche">La full planche</option><option value="press">Monter en force : stalder, manna</option><option value="oahs">Tenir sur un bras</option><option value="min">Tenir sur les mains</option></select>
+    </div>
     <div class="block">
       <h2>Chrono</h2>
       <label class="mut" for="countdown">Compte à rebours avant le départ du chrono, le temps de te mettre en position</label>
@@ -96,48 +70,9 @@
       <select id="theme"><option value="dark">Nuit étoilée</option><option value="light">Claires (sable)</option><option value="auto">Comme le téléphone</option></select>
     </div>
     <div class="block">
-      <h2>Mon matériel</h2>
-      <label class="vid" style="border:0;font-size:15px"><input type="checkbox" id="eqBand"><span>Élastiques</span></label>
-      <label class="vid" style="border:0;font-size:15px"><input type="checkbox" id="eqPara"><span>Parallettes</span></label>
-      <label class="vid" style="border:0;font-size:15px"><input type="checkbox" id="eqBlocks"><span>Briques de yoga</span></label>
-      <label class="vid" style="border:0;font-size:15px"><input type="checkbox" id="eqBench"><span>Banc solide</span></label>
-      <label class="vid" style="border:0;font-size:15px"><input type="checkbox" id="eqRings"><span>Anneaux</span></label>
-      <label class="vid" style="border:0;font-size:15px"><input type="checkbox" id="eqRower"><span>Rameur</span></label>
-      <label class="mut" for="eqDb">Haltères, par main</label>
-      <select id="eqDb"><option value="0">Aucun</option><option value="5">Jusqu’à 5 kg</option><option value="10">Jusqu’à 10 kg</option><option value="15">Jusqu’à 15 kg</option><option value="20">Jusqu’à 20 kg</option></select>
-      <label class="mut" for="eqKg">Gilet lesté</label>
-      <select id="eqKg"><option value="0">Aucun</option><option value="5">Jusqu’à 5 kg</option><option value="10">Jusqu’à 10 kg</option><option value="20">Jusqu’à 20 kg</option></select>
-    </div>
-    <div class="block">
-      <h2>Mon objectif</h2>
-      <label class="mut" for="goalSel">Les séances suivent ce chemin ; ce qui est acquis ailleurs est entretenu.</label>
-      <select id="goalSel"><option value="both">Tout : le combo ultime</option><option value="planche">La full planche</option><option value="press">Monter en force : stalder, manna</option><option value="oahs">Tenir sur un bras</option><option value="min">Tenir sur les mains</option></select>
-    </div>
-    <div class="block">
-      <h2>Mon profil</h2>
-      <div class="mut">Il ajuste les dates et les protections. Rien ne sort de ton téléphone.</div>
-      <div id="profBox"></div>
-    </div>
-    <div class="block">
-      <h2>Mode expert</h2>
-      <label class="vid" style="border:0;font-size:15px"><input type="checkbox" id="exOn"><span>Séances jusqu’à 90 minutes, et une discipline prioritaire</span></label>
-      <div id="exMore">
-        <label class="mut" for="exPrio">Discipline prioritaire</label>
-        <select id="exPrio"><option value="">Aucune</option><option value="oa">Équilibre un bras</option><option value="pl">Full planche (3 jours par semaine)</option><option value="pr">Équilibre en force</option></select>
-      </div>
-    </div>
-    <div class="block">
       <h2>Musculation et cardio</h2>
       <label class="vid" style="border:0;font-size:15px"><input type="checkbox" id="musOn"><span>Musculation en fin de séance, jambes ou haut du corps selon le jour : 15 à 20 minutes de plus, 4 jours sur 5.</span></label>
       <label class="vid" style="border:0;font-size:15px"><input type="checkbox" id="cardioOn"><span>Cardio en fractionné, 12 à 20 minutes, 1 à 2 fois par semaine : au rameur si tu en as un, sinon en circuit au poids du corps.</span></label>
-    </div>
-    <div class="block">
-      <h2>Personnage</h2>
-      <label class="vid" style="border:0;font-size:15px"><input type="checkbox" id="persoOld"><span>Garder l’ancien mannequin, en formes simples.</span></label>
-    </div>
-    <div class="block">
-      <h2>Mode calme</h2>
-      <label class="vid" style="border:0;font-size:15px"><input type="checkbox" id="exSober"><span>Sans points, rangs, badges, cadeaux ni vestiaire : juste tes séances, ton parcours et tes leçons.</span></label>
     </div>
     <div class="block" id="vcBlock">
       <h2>Commandes à la voix</h2>
@@ -159,16 +94,11 @@
       <div class="btns"><button class="btn line" id="exp">Exporter</button><button class="btn line" id="imp">Importer</button></div>
       <div class="btns"><button class="btn warn" id="reset">Tout effacer</button></div>
     </div>
-    </details>
-  </section>
-</main>
+</dialog>
 
 <nav class="tabs">
-  <button data-v="today" class="on"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Aujourd’hui</span></button>
-  <button data-v="path"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 17c5 0 2-6 7-6s1-4 1-4" stroke-dasharray="2 2.6"/></svg><span>Parcours</span></button>
-  <button data-v="voie"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14Z"/><path d="M5 19l8-8"/></svg><span>Voie</span></button>
-  <button data-v="learn"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1Z"/><path d="M12 6v14"/></svg>Apprendre</button>
-  <button data-v="me"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-4 3.6-6 7-6s6.2 2 7 6"/></svg><span>Profil</span></button>
+  <button data-v="today" class="on"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Séance</span></button>
+  <button data-v="path"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Progrès</span></button>
 </nav>
 
 <dialog id="dlg">
@@ -194,25 +124,6 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-
-<dialog id="lnDlg" class="lndlg" aria-labelledby="lnT">
-  <div class="lnhd"><div class="lnbar"><i id="lnBar"></i></div><button class="x" id="lnX" aria-label="Fermer"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2l12 12M14 2L2 14"/></svg></button></div>
-  <h2 id="lnT" class="lab"></h2>
-  <div id="lnBody"></div>
-  <p id="lnLive" class="sr" role="status" aria-live="polite"></p>
-  <button class="btn big" id="lnGo">Continuer</button>
-  <button class="lnk" id="lnMore" hidden>Plus tard</button>
-</dialog>
-
-<dialog id="vpDlg" class="vpdlg" aria-labelledby="vpT">
-  <div class="vphd"><h2 id="vpT"></h2><button class="x" id="vpX" aria-label="Fermer"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2l12 12M14 2L2 14"/></svg></button></div>
-  <p class="mut" id="vpWhy"></p>
-  <div class="vpalt" id="vpAlt"></div>
-  <div class="vpstage"><div class="vpring" id="vpRing" aria-hidden="true"></div><p class="vptxt" id="vpTxt" aria-live="polite"></p></div>
-  <div class="vpleft disp" id="vpLeft"></div>
-  <button class="btn big" id="vpGo">Commencer</button>
-  <p class="mut vsrc" id="vpSrc"></p>
-</dialog>
 
 <dialog id="qkDlg" aria-labelledby="qkT">
   <div id="qkHd"><h2 id="qkT"></h2><button class="x" id="qkX" aria-label="Fermer"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2l12 12M14 2L2 14"/></svg></button></div>
@@ -251,14 +162,6 @@
   </div>
 </dialog>
 
-<dialog id="chestDlg" class="chestdlg">
-  <button class="x" id="chestX" aria-label="Fermer"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2l12 12M14 2L2 14"/></svg></button>
-  <div class="cscene" id="chestScene"></div>
-  <div class="lab" id="chestSec"></div>
-  <h2 id="chestName"></h2>
-  <div class="mut" id="chestTxt"></div>
-  <div class="btns"><button class="btn" id="chestWear">Enfiler</button></div>
-</dialog>
 <dialog id="histDlg">
   <div style="display:flex;gap:16px;align-items:center">
     <div class="grow"><div class="lab">Ce que tu as fait</div><h2 style="margin-top:6px">Historique</h2></div>
@@ -273,27 +176,6 @@
   </div>
   <div id="etaBody"></div>
 </dialog>
-<dialog id="bdDlg">
-  <div style="display:flex;gap:16px;align-items:center">
-    <div class="bdg"><span class="m big"><span class="gl" id="bdG"></span></span></div>
-    <div class="grow"><div class="lab">Badge</div><h2 id="bdT" style="margin-top:6px"></h2></div>
-    <button class="x" id="bdX" aria-label="Fermer" style="align-self:flex-start"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2l12 12M14 2L2 14"/></svg></button>
-  </div>
-  <p id="bdD" style="margin:16px 0 10px"></p>
-  <div class="bar"><i id="bdBar"></i></div>
-  <div class="mut" id="bdC" style="margin-top:8px"></div>
-  <div class="mut" id="bdR" style="margin-top:12px"></div>
-</dialog>
-
-<dialog id="fitDlg">
-  <div style="display:flex;gap:12px;align-items:flex-start">
-    <div class="grow"><div class="lab">Personnage</div><h2 style="margin-top:6px">Vestiaire</h2></div>
-    <button class="x" id="fitX" aria-label="Fermer"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2l12 12M14 2L2 14"/></svg></button>
-  </div>
-  <div class="fitprev"><div id="fitPrev" hidden></div><div class="mut" id="fitLab"></div></div>
-  <div id="fitBody"></div>
-</dialog>
-
 <dialog id="sd">
   <div style="display:flex;gap:12px;align-items:flex-start">
     <div class="grow"><div class="lab" id="sdS"></div><h2 id="sdT" style="margin-top:6px"></h2></div>
@@ -322,10 +204,8 @@
 
 <script src="js/data.js" defer></script>
 <script src="js/state.js" defer></script>
-<script src="js/yoga.js" defer></script>
 <script src="js/parcours.js" defer></script>
 <script src="js/sprites.js" defer></script>
-<script src="js/scene.js" defer></script>
 <script src="js/cycle.js" defer></script>
 <script src="js/souple.js" defer></script>
 <script src="js/cerveau.js" defer></script>
@@ -337,10 +217,6 @@
 <script src="js/coach.js" defer></script>
 <script src="js/bilan.js" defer></script>
 <script src="js/zen.js" defer></script>
-<script src="js/voie.js" defer></script>
-<script src="js/ciel.js" defer></script>
-<script src="js/apprendre-data.js" defer></script>
-<script src="js/apprendre.js" defer></script>
 <script src="js/main.js" defer></script>
 </body>
 </html>

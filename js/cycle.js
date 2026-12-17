@@ -1,5 +1,5 @@
 // Cycles de 4 semaines : trois semaines de travail, une semaine plus légère qui finit par un test,
-// puis un bilan (records, intention, carnet) avant d’ouvrir le cycle suivant. L’intention du cycle tient en une phrase.
+// puis un bilan (records, vidéos des tentatives) avant d’ouvrir le cycle suivant.
 "use strict";
 const monday = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };
 // le cycle part du lundi de la première séance si elle est récente, sinon de cette semaine ; sans bilan, il se clôt seul au bout de 5 semaines
@@ -12,25 +12,8 @@ function cyc(){
     S.cyc = {start:worked && Date.now() - end < 21 * 864e5 ? end : monday(Date.now()), intent:C.intent};   /* après une longue absence : un cycle neuf cette semaine */ S._cs = 1; }   // le suivant commence là où l’autre finit
   if (S._cs) { delete S._cs; save(); }
   return S.cyc; }
-// un thème par cycle : en un an, le tour des principes du yoga (yamas, niyamas) et de quelques sagesses voisines
-// p : débuts de pensées (voie.js) qui lui répondent ; q : la question de la semaine ; b : la question du bilan
-const THEMES = [
-  {n:"ahiṃsā", s:"ne pas nuire", p:["Ne pas nuire", "La souffrance à venir"], q:"Où as-tu été doux avec ton corps cette semaine ?", b:"Qu’as-tu compris d’ahiṃsā, ne pas nuire, ce mois-ci ?"},
-  {n:"satya", s:"être vrai", p:["Être vrai", "Le corps ne ment pas"], q:"Qu’as-tu osé reconnaître de ton niveau réel ?", b:"Qu’as-tu compris de satya, être vrai, ce mois-ci ?"},
-  {n:"santoṣa", s:"le contentement", p:["Du contentement", "L’égalité d’âme"], q:"Quelle séance t’a contenté, même imparfaite ?", b:"Qu’as-tu compris de santoṣa, le contentement, ce mois-ci ?"},
-  {n:"tapas", s:"l’effort ardent", p:["Effort ardent", "Le karaté est comme l’eau"], q:"Où ton effort a-t-il été juste, ni trop ni trop peu ?", b:"Qu’as-tu compris de tapas, l’effort ardent, ce mois-ci ?"},
-  {n:"svādhyāya", s:"l’étude de soi", p:["Prêter attention", "Si tu sais ce que tu fais"], q:"Qu’as-tu appris de ta façon de chuter ?", b:"Qu’as-tu appris sur toi ce mois-ci ?"},
-  {n:"abhyāsa et vairāgya", s:"la pratique et le détachement", p:["Par la pratique", "La pratique s’ancre"], q:"Quel verdict as-tu su laisser tomber ?", b:"Qu’est-ce que la pratique, sans s’accrocher au résultat, t’a apporté ce mois-ci ?"},
-  {n:"ce qui dépend de moi", s:"Épictète", p:["Certaines choses dépendent", "Ce qui fait obstacle"], q:"Qu’est-ce qui ne dépendait pas de toi cette semaine ?", b:"Qu’as-tu lâché ce mois-ci, parce que ça ne dépendait pas de toi ?"},
-  {n:"l’esprit du débutant", s:"Shunryu Suzuki", p:["Dans l’esprit du débutant", "Mon pouvoir merveilleux"], q:"Qu’as-tu réappris comme la première fois ?", b:"Qu’as-tu redécouvert ce mois-ci ?"},
-  {n:"sthira sukha", s:"stable et agréable", p:["La posture est stable", "Elle naît du relâchement"], q:"Où as-tu trouvé de l’aisance dans l’effort ?", b:"Où l’effort est-il devenu plus léger ce mois-ci ?"},
-  {n:"le geste juste", s:"la Bhagavad Gītā", p:["Tu as droit à l’action", "Le yoga est l’habileté"], q:"Quel geste as-tu soigné sans regarder le chrono ?", b:"Qu’as-tu soigné ce mois-ci, sans attendre le résultat ?"},
-  {n:"le repos", s:"récupérer aussi", p:["Pas de yoga pour qui mange", "Le jour sans entraînement"], q:"Comment as-tu récupéré cette semaine ?", b:"Comment ton repos a-t-il nourri ta pratique ce mois-ci ?"},
-  {n:"la gratitude", s:"le salut au tapis", p:["Le karaté commence et finit", "J’inspire, je calme"], q:"À qui dois-tu ce que tu sais faire ?", b:"Envers qui, ou quoi, as-tu ressenti de la gratitude ce mois-ci ?"},
-];
 // le test attend un jour plus frais : poignet au repos, fatigue, gêne récente ou jour de récupération (même règle que la séance)
 function cycTestHeld(){ const PS = painState(); return (PS.phase === 1 && (PS.zones || [PS.zone]).includes("poignet")) || moodToday() === "fatigue" || !!(S.caution && Date.now() - S.caution < 36 * 3600e3) || needRest(); }
-const cycTheme = () => THEMES[(cycN() - 1) % THEMES.length];
 const cycDay = () => Math.floor((Date.now() - cyc().start) / 864e5);
 const cycN = () => (S.cycles || []).length + 1;
 const cycDays = () => { const s0 = cyc().start; return new Set(S.log.filter(l => l.t >= s0).map(l => dayKey(l.t))).size; };   // jours d’entraînement dans ce cycle
@@ -43,9 +26,8 @@ function cycBest(id, a, b){ let m = 0; S.log.forEach(l => { if (typeof l.v === "
 // Aujourd’hui : une ligne de cycle, et la carte du test ou du bilan au bon moment
 function renderCycle(){
   const box = $("cycle"); if (!box) return; box.textContent = ""; box.hidden = false; const C = cyc(), d = cycDay(), w = Math.min(4, Math.floor(d / 7) + 1);
-  const line = el("button","cyline"); const T = cycTheme(); line.append(el("span",null,"Cycle " + cycN() + ", semaine " + w + " sur 4" + (cycLight() ? ", semaine légère" : "")), el("span","cyth","Thème : " + (T.s ? T.s + " (" + T.n + ")" : T.n)), el("span","cyint", C.intent ? "Intention : " + C.intent : "Choisir une intention pour ce cycle"));
-  line.onclick = () => cycIntent(); box.append(line);
-  if (d >= 28) { const c = el("div","cycard"); c.append(el("b",null,"Ton cycle est terminé"), el("p","mut","Le moment de regarder le chemin : tes records, ton intention, ce que tu as écrit.")); const b = el("button","btn","Faire le bilan"); b.onclick = cycBilan; c.append(b); box.append(c); }
+  box.append(el("div","cyline","Cycle " + cycN() + ", semaine " + w + " sur 4" + (cycLight() ? ", semaine légère" : "")));
+  if (d >= 28) { const c = el("div","cycard"); c.append(el("b",null,"Ton cycle est terminé"), el("p","mut","Tes records du cycle, puis le cycle suivant.")); const b = el("button","btn","Faire le bilan"); b.onclick = cycBilan; c.append(b); box.append(c); }
   else if (cycTest() && C.tested) { const c = el("div","cycard"); c.append(el("b",null,"Test fait"), el("p","mut","Mobilité jusqu’à la fin du cycle, puis le bilan. Tu peux encore ajouter la vidéo d’une tentative."));
     cycFigs(C.start).forEach(id => { const fm = el("button","chip cyfilm", ((C.vids || {})[id] ? "Vidéo gardée : " : "Ajouter une vidéo : ") + MS[id].name); fm.onclick = () => vPick(id, renderCycle); c.append(fm); }); romTest(c); box.append(c); }
   else if (cycTest()) { const figs = cycFigs(C.start); if (figs.length) { const c = el("div","cycard"); const held = cycTestHeld();
@@ -57,15 +39,6 @@ function renderCycle(){
 // la mesure de souplesse du cycle : un repère différent à chaque cycle, après l’échauffement du test
 function romTest(c){ const r = romOfCycle(), done = romLog(r.id).some(e => e.t >= cyc().start), x = el("button","cytest");
   x.append(el("span",null,"Souplesse : " + r.name), el("span","mut", done ? "mesurée ce cycle, " + r.lv[romLv(r.id)].toLowerCase() : "à mesurer après l’échauffement")); x.onclick = () => romOpen(r.id, () => { renderCycle(); renderSouple(); }); c.append(x); }
-function cycIntent(){
-  const box = $("qkBody"), C = cyc(); box.textContent = "";
-  const hd = el("div","sqhd"); hd.innerHTML = ICON.flag || ""; hd.append(el("div","lab","Cycle " + cycN()), el("h2",null,"Ton intention")); box.append(hd);
-  box.append(el("p","mut","Une phrase pour les quatre semaines, qui te revient au début de chaque séance. Par exemple : moins forcer, plus sentir."));
-  const inp = el("input","cyin"); inp.value = C.intent || ""; inp.placeholder = "Ton intention"; inp.setAttribute("aria-label","Intention du cycle"); inp.maxLength = 80; box.append(inp);
-  const sug = el("div","cysug"); ["Moins forcer, plus sentir", "La patience avant le chrono", "Écouter mes poignets", "Respirer dans l’effort", "Le plaisir d’abord"].forEach(t => { const b = el("button","chip",t); b.onclick = () => { inp.value = t; }; sug.append(b); }); box.append(sug);
-  const ok = el("button","btn","Garder cette intention"); ok.onclick = () => { C.intent = inp.value.trim(); save(); $("qkDlg").close(); renderCycle(); }; box.append(ok);
-  $("qkT").textContent = "Intention du cycle"; const qd = $("qkDlg"); qd.classList.add("sqd"); if (!qd.open) qd.showModal(); qd.scrollTop = 0; qd.onscroll = null;
-}
 function cycBilan(){
   const box = $("qkBody"), C = cyc(), end = Date.now(), prev = (S.cycles || []).slice(-1)[0]; box.textContent = "";
   const hd = el("div","sqhd"); hd.innerHTML = ICON.flag || ""; hd.append(el("div","lab","Cycle " + cycN()), el("h2",null,"Le bilan")); box.append(hd);
@@ -79,19 +52,9 @@ function cycBilan(){
         const sa = el("div"), sb = el("div"); row.append(sa, sb);   // deux emplacements fixes : l’ordre reste le même quel que soit le temps de lecture
         if (prev && (prev.vids || {})[id]) vShow(sa, prev.start, id, "Cycle précédent"); vShow(sb, C.start, id, "Ce cycle"); }); s.append(sc); box.append(s); } }
   { const sc = romBilan(C.start); if (sc) { const s = el("div","qkinfo"); s.append(sc); box.append(s); } }
-  if (C.intent) box.append(el("p","vq","Ton intention : « " + C.intent + " »"));
-  { const E = (S.ecl || []).filter(e => e.t >= C.start), half = C.start + 14 * 864e5, avg = (L, z) => L.length ? Math.round(L.reduce((a, e) => a + (e[z] || 0), 0) / L.length * 10) / 10 : null;
-    if (E.length >= 2) { const s = el("div","qkinfo"), sc = el("section"); sc.append(el("h3",null,"Ton corps, au fil du cycle"));
-      [["poignet","Poignets"],["coude","Coudes"],["epaule","Épaules"],["dos","Bas du dos"]].forEach(([z, n]) => { const a = avg(E.filter(e => e.t < half), z), b = avg(E.filter(e => e.t >= half), z); if (a == null || b == null || (a === 0 && b === 0)) return;
-        const r = el("div","cyrec"); r.append(el("span",null,n), el("b",null, num(a) + " → " + num(b))); sc.append(r); });
-      if (sc.childElementCount > 1) { s.append(sc); box.append(s); } } }
-  const notes = (S.jr || []).filter(e => e.t >= C.start); if (notes.length) { const s = el("div","qkinfo"), sc = el("section"); sc.append(el("h3",null,"Ce que tu as écrit")); notes.slice(-4).forEach(e => { const r = el("div","vjr"); r.append(el("div","mut", new Date(e.t).toLocaleDateString("fr-FR",{day:"numeric",month:"long"}) + ", " + lc1(e.q)), el("p",null,e.a)); sc.append(r); }); s.append(sc); box.append(s); }
-  const TQ = cycTheme().b; box.append(el("p","vq",TQ)); const ta = el("textarea","vta"); ta.rows = 3; ta.setAttribute("aria-label",TQ); box.append(ta);
-  box.append(el("p","vq","Ton intention pour le cycle suivant")); const ni = el("input","cyin"); ni.placeholder = "Une phrase"; ni.value = C.intent || ""; ni.maxLength = 80; ni.setAttribute("aria-label","Intention du cycle suivant"); box.append(ni);
   const ok = el("button","btn cyok","Ouvrir le cycle suivant"); ok.onclick = () => {
-    const refl = ta.value.trim(), n = cycN(); (S.cycles || (S.cycles = [])).push({start:C.start, end, intent:C.intent, best, refl, vids:C.vids});
-    if (refl) (S.jr || (S.jr = [])).push({t:end, q:"Bilan du cycle " + n + " : " + lc1(TQ), a:refl});
-    S.cyc = {start:end, intent:ni.value.trim()}; save(); vPrune(); $("qkDlg").close(); render(); toast("Cycle " + cycN() + " ouvert. Bonne route."); };
+    (S.cycles || (S.cycles = [])).push({start:C.start, end, intent:C.intent, best, vids:C.vids});
+    S.cyc = {start:end}; save(); vPrune(); $("qkDlg").close(); render(); toast("Cycle " + cycN() + " ouvert. Bonne route."); };
   box.append(ok);
   $("qkT").textContent = "Bilan du cycle"; const qd = $("qkDlg"); qd.classList.remove("sqd"); if (!qd.open) qd.showModal(); qd.scrollTop = 0; qd.onscroll = null;
 }

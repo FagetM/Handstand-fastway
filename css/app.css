@@ -1070,3 +1070,20 @@ dialog>#toast{top:auto;bottom:16px;transform:translate(-50%,140%)}dialog>#toast.
 .pscap{display:flex;flex-direction:column;gap:4px;padding:4px 20px 0;font-size:13px}.pscap b{font:700 15px/1.25 var(--disp)}.pscap span{opacity:.75}
 @media (prefers-reduced-motion:reduce){.pgn.on .pgr,.pst.cur{animation:none}}
 @keyframes pgp{50%{transform:scale(1.07)}}
+/* l'en-tête porte la roue des réglages */
+header.top{display:flex;align-items:center;justify-content:space-between}
+.setbtn{width:44px;height:44px;margin-right:-10px;color:var(--mut)}
+/* Progrès : une carte par figure cible */
+#prog{display:flex;flex-direction:column;gap:10px}
+.tgt{display:flex;align-items:center;gap:14px;width:100%;padding:12px 14px;border-radius:16px;background:var(--raise);box-shadow:var(--shadow);text-align:left;color:var(--txt)}
+.tgt .tgtart{flex:none;width:64px;height:64px;border-radius:50%;overflow:hidden;background:color-mix(in srgb,var(--txt) 6%,transparent)}
+.tgt .grow{display:flex;flex-direction:column;gap:4px;min-width:0}
+.tgt b{font:700 17px/1.2 var(--disp)}
+.tgt .tgtcur{font-size:14px;color:var(--txt);opacity:.85}
+.tgt .mut{font-size:13px}
+.tgtbar{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:2px}
+.tgtbar i{display:block;height:100%;border-radius:3px;background:var(--acc)}
+.tgt.now{box-shadow:var(--shadow),inset 0 0 0 1.5px var(--acc)}
+.tgt.ok .tgtbar i{background:var(--gold,var(--acc))}
+#prog .lnk{align-self:flex-start;margin-top:2px}
+#setDlg .block{margin-top:12px}

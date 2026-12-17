@@ -304,7 +304,7 @@ const PGROUPS = [
   ["Secondaire, Équilibre en force", id => id === "quest-for-the-press"],
   ["Autres", id => true],
 ];
-const allP = () => Object.assign({equilibre:builtin(), detente:zenP()}, PS);
+const allP = () => Object.assign({equilibre:builtin()}, PS);   // la séance vers tes figures, et tes programmes personnels s’il y en a
 // Un programme s’ouvre quand le parcours y mène : on ne propose pas la planche à quelqu’un qui apprend à monter au mur.
 // Renvoie null si le programme est accessible, sinon ce qu’il faut valider d’abord.
 const needMs = ids => { const miss = ids.filter(id=>!st(id).done); return miss.length ? miss.map(id=>MS[id].name + (MS[id].target ? " " + goalTxt(MS[id]) : "")).join(" + ") : null; };

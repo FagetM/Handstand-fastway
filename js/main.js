@@ -1,36 +1,18 @@
 // Navigation, réglages, code d’accès, conseil du jour, app installable. Seul fichier qui lance l’app.
 "use strict";
 // ---------- Navigation + réglages ----------
-// montrer une figure dans le ciel du Parcours : l’étoile s’allume, sa carte s’ouvre
-function goHere(id){ if (!MS[id]) return; requestAnimationFrame(() => { const w = document.querySelector("#tree .cst"); if (w && w.pick) w.pick(id); }); }
-function showTab(v){ document.querySelectorAll("nav.tabs button").forEach(x=>x.classList.toggle("on", x.dataset.v === v)); document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on", s.id === "v-" + v)); if (v === "me") renderScene(stats()); }   // le petit décor du Profil ne se dessine qu’à l’ouverture
+// montrer une figure : sa fiche s’ouvre, avec le chrono
+function goHere(id){ if (!MS[id]) return; requestAnimationFrame(() => openMs(id)); }
+function showTab(v){ document.querySelectorAll("nav.tabs button").forEach(x=>x.classList.toggle("on", x.dataset.v === v)); document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on", s.id === "v-" + v)); }
 document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>{ showTab(b.dataset.v); window.scrollTo(0,0);
  });
 $("countdown").onchange = e => { S.countdown = +e.target.value; save(); };
 // séance du jour pas encore commencée : on la recompose (objectif, profil changés)
 function reDay(){ if (S.bday && S.bday.d === dayKey(Date.now()) && !Object.keys(wkGet(todayIdx())).length) S.bday = null; }
-{ const X = () => S.ex || (S.ex = {}), sync = () => { $("exOn").checked = !!X().on; $("exPrio").value = X().prio || ""; $("exSober").checked = !!X().sober; $("exMore").hidden = !X().on; document.documentElement.toggleAttribute("data-sober", !!X().sober); $("meSub").textContent = X().sober ? "Tes records, ta souplesse, tes réglages." : "Ton niveau, tes records, ta souplesse, tes réglages."; };   // le mode calme ne dépend plus du mode expert
-  // mode expert : éteint, on revient aux durées habituelles
-  $("exOn").onchange = e => { X().on = e.target.checked; if (!X().on && S.mins > 60) S.mins = 60; save(); sync(); render(); };
-  $("exPrio").onchange = e => { X().prio = e.target.value || null; save(); render(); };
-  $("exSober").onchange = e => { X().sober = e.target.checked; save(); sync(); render(); };
-  sync(); }
 $("goalSel").value = S.goal || "both"; $("goalSel").onchange = e => { S.goal = e.target.value === "both" ? null : e.target.value; reDay(); save(); render(); toast("Objectif : " + goalOf().name + "."); };
-profForm($("profBox"), () => { reDay(); render(); });
-$("theme").onchange = e => { S.theme = e.target.value; save(); try { sessionStorage.setItem("hs-back","reglages"); } catch(err){} location.reload(); };   // au retour : de nouveau dans les Réglages, pas sur Aujourd’hui   // les personnages 3D reprennent leurs couleurs au rechargement
-// matériel : élastiques, parallettes, lest ; la séance du jour se recompose si elle n’est pas commencée
-$("persoOld").checked = S.perso === "mannequin"; $("persoOld").onchange = e => { S.perso = e.target.checked ? "mannequin" : "athlete"; save(); if (typeof A3 !== "undefined" && A3 && a3want) { a3want.fit = fit(); A3.set(a3want); } clearTimeout(sprT); sprT = setTimeout(buildSprites, 300); render(); };
+$("theme").onchange = e => { S.theme = e.target.value; save(); try { sessionStorage.setItem("hs-back","reglages"); } catch(err){} location.reload(); };   // au retour : de nouveau dans les Réglages   // les animations reprennent leurs couleurs au rechargement
 $("cardioOn").checked = cardioOn(); $("cardioOn").onchange = e => { S.cardio = e.target.checked ? 1 : 0; if (S.bday && !Object.keys(wkGet(todayIdx())).length) S.bday = null; save(); render(); };
 $("musOn").checked = musOn(); $("musOn").onchange = e => { S.muscu = e.target.checked ? 1 : 0; if (S.bday && !Object.keys(wkGet(todayIdx())).length) S.bday = null; else if (S.bday && S.bday.d === dayKey(Date.now())) toast("Séance déjà commencée : le changement vaudra dès demain."); save(); render(); };
-{ const E = () => S.equip || (S.equip = {}), redo = () => { if (S.bday && !Object.keys(wkGet(todayIdx())).length) S.bday = null; else if (S.bday && S.bday.d === dayKey(Date.now())) toast("Pris en compte dès la prochaine séance."); save(); render(); };
-  $("eqBand").checked = !!E().band; $("eqPara").checked = !!E().para; $("eqKg").value = String(E().kg || 0);
-  $("eqRower").checked = !!E().rower; $("eqRower").onchange = e => { E().rower = e.target.checked; redo(); };
-  $("eqRings").checked = !!E().rings; $("eqRings").onchange = e => { E().rings = e.target.checked; redo(); };
-  $("eqBlocks").checked = !!E().blocks; $("eqBench").checked = !!E().bench;
-  $("eqBlocks").onchange = e => { E().blocks = e.target.checked; redo(); }; $("eqBench").onchange = e => { E().bench = e.target.checked; redo(); };
-  $("eqBand").onchange = e => { E().band = e.target.checked; redo(); }; $("eqPara").onchange = e => { E().para = e.target.checked; redo(); };
-  $("eqKg").onchange = e => { E().kg = +e.target.value; redo(); };
-  $("eqDb").value = String(E().db || 0); $("eqDb").onchange = e => { E().db = +e.target.value; redo(); }; }
 $("exp").onclick = () => { let pr = null; try { pr = JSON.parse(localStorage.getItem("hs-fastway-progs")); } catch(e){} $("io").value = JSON.stringify(pr ? Object.assign({}, S, {_progs:pr}) : S); $("io").select(); if (navigator.clipboard) navigator.clipboard.writeText($("io").value).catch(()=>{}); };
 $("imp").onclick = () => {
   try { const d = JSON.parse($("io").value); if (!d || !d.ms || typeof d.ms !== "object" || Array.isArray(d.ms) || !Array.isArray(d.log)) throw 0;
@@ -86,13 +68,13 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 { const net = () => { $("offBar").hidden = navigator.onLine; }; window.addEventListener("online", net); window.addEventListener("offline", net); net(); }
 // Stockage durable : on demande au navigateur de ne pas effacer la progression ni les animations quand il manque de place.
 if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => { if (!p) navigator.storage.persist().catch(()=>{}); }).catch(()=>{});
-// Réglages, tout en bas du Profil : à l’ouverture, on les amène à l’écran
-{ const r = document.querySelector("details.reglages"); if (r) r.addEventListener("toggle", () => { if (r.open) requestAnimationFrame(() => r.querySelector("summary").scrollIntoView({behavior:noMotion ? "auto" : "smooth", block:"start"})); }); }
+// Réglages : la roue en haut de l’écran
+$("setOpen").onclick = () => $("setDlg").showModal();
 // Raccourcis de l’icône : « Démarrer la séance » et « Mon parcours ».
 { const q = new URLSearchParams(location.search), go = () => { if (document.body.classList.contains("locked")) return;
     if (q.get("tab") === "path") showTab("path");
     { let back = null; try { back = sessionStorage.getItem("hs-back"); sessionStorage.removeItem("hs-back"); } catch(err){}
-      if (back === "reglages") { showTab("me"); const r = document.querySelector("details.reglages"); if (r) { r.open = true; requestAnimationFrame(() => $("theme").scrollIntoView({block:"center"})); } } }
+      if (back === "reglages") { $("setDlg").showModal(); requestAnimationFrame(() => $("theme").scrollIntoView({block:"center"})); } }
     if (q.get("go") === "session") setTimeout(()=>{ if (!$("sd").open && nextSet()) startGuided(); }, 500);
     if (q.has("tab") || q.has("go")) history.replaceState(null, "", location.pathname); };
   go(); }
