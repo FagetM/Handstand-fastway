@@ -52,7 +52,10 @@ const CO_REPS = [
   ["coude", /^(volPull|volArm|volArmT|rowTable|tirage|biceps)$/, false],
   ["genou", /^(squatB|squat1)$/], ["pont", /^pontF$/],
   ["monte", /^(pr_straddle|pr_pike|pr_1leg|pr_elev|pr_elevLow|pr_wallPress|pr_tuckUp|pr_lsitHs|pl_strHs|pl_halfPress|pl_press|pr_stalder|pr_stalPart|elevpress|kickup)$/],
-  ["descend", /^(pr_negS|pr_negP|pr_wallNeg|pr_lsitNeg|pr_halfSt|pl_hsDown|stalneg)$/]];
+  ["descend", /^(pr_negS|pr_negP|pr_wallNeg|pr_lsitNeg|pr_halfSt|pl_hsDown|stalneg)$/],
+  // élévations de jambes : jambe = assis, une jambe ou les deux décollent ; pieds = plié en pince, mains au sol, les deux pieds décollent ; debout = une jambe levée tendue
+  ["jambe", /^(pr_lift1|pr_pikeLift|pr_stradLift|stradlift|pikeAct|ecartAct)$/], ["pieds", /^pr_float$/], ["debout", /^jambesMur$/]];
+const CO_ATB = /^(pont|monte|descend|jambe|pieds|debout)$/;   // comptés en arrivant en B ; les autres au retour en A
 function coRepOf(b, s){ if (!b || b.zen) return null; const k = [b.ms, b.mk, b.dk].filter(Boolean);
   const reps = sd.fx ? s.dur == null && s.reps != null && s.lab !== "essai" : b.kind !== "hold"; if (!reps) return null;
   for (const [t, re, hands] of CO_REPS) if (k.some(x => re.test(x))) return {t, hands:!!hands}; return null; }
@@ -62,14 +65,21 @@ function coZone(body, R){ if (!body) return null;
   if (R.t === "coude") { if (R.hands && !(body.wr.y > body.sh.y)) return null; const e = sm("e", body.elbow); return e > 150 ? "A" : e < 120 ? "B" : null; }
   if (R.t === "genou") { const lo = sm("lo", body.kneeMin), hi = sm("hi", body.kneeMax); return lo < 115 ? "B" : hi > 155 && lo > 140 ? "A" : null; }
   if (R.t === "pont") { const h = sm("h", body.hipK); return h > 160 ? "B" : h < 140 ? "A" : null; }
+  if (R.t === "jambe" || R.t === "pieds") {   // hauteur de la cheville par rapport à sa position au sol (axe y vers le bas)
+    const lm = CO.lm, a0 = lm[27].y, a1 = lm[28].y, y = sm("y", R.t === "pieds" ? Math.max(a0, a1) : Math.min(a0, a1));   /* pieds : les deux décollés ; jambe : la plus haute */
+    if (R.base == null || y > R.base) R.base = y; else R.base += (y - R.base) * 0.002;   // le sol : la position la plus basse, qui suit lentement un téléphone qui bouge
+    const seat = R.t === "jambe" ? R.base - body.hip.y < 0.6 * body.L : body.wr.y > body.hip.y + 0.3 * body.L;   /* assis : bassin près du sol ; pince : mains plus bas que le bassin */
+    if (!seat) return null; const lift = (R.base - y) / body.L; return lift > 0.08 ? "B" : lift < 0.03 ? "A" : null; }
+  if (R.t === "debout") { if (!(body.hip.y < body.an.y - 1.2 * body.L)) return null;   // debout ; l'écart de hauteur entre les deux chevilles
+    const d = sm("d", Math.abs(CO.lm[27].y - CO.lm[28].y) / body.L); return d > 0.5 ? "B" : d < 0.15 ? "A" : null; }
   const inv = coIn(body, "inv"); return R.t === "monte" ? (inv ? "B" : "A") : (inv ? "A" : "B"); }
 // une répétition comptée : la voix dit le nombre, l'écran l'affiche ; en musculation, le compteur −/+ suit
 function coRepTick(body, now){ const R = CO.rep, z = coZone(body, R); if (!z) return;
-  if (z !== R.z) { if (!R.zT || R.zc !== z) { R.zc = z; R.zT = now; } if (now - R.zT < (R.t === "monte" || R.t === "descend" ? 350 : 120)) return; }   /* une position tenue un instant, pas un tremblement */
+  if (z !== R.z) { if (!R.zT || R.zc !== z) { R.zc = z; R.zT = now; } if (now - R.zT < (R.t === "monte" || R.t === "descend" ? 350 : R.t === "coude" || R.t === "genou" ? 120 : 200)) return; }   /* une position tenue un instant, pas un tremblement */
   else { R.zT = 0; return; }
   const from = R.z; R.z = z; R.zT = 0; if (z === "A") R.aT = now; if (from == null) { if (z === "A") R.armed = true; return; }
-  if (z === "B" && from === "A") { R.armed = true; if (R.t === "pont" || R.t === "monte" || (R.t === "descend" && now - R.aT > 1200)) coCount(now); }   /* une descente compte si l'équilibre a été tenu un moment */
-  else if (z === "A" && from === "B" && R.armed && R.t !== "pont" && R.t !== "monte" && R.t !== "descend") coCount(now); }
+  if (z === "B" && from === "A") { R.armed = true; if (CO_ATB.test(R.t) && (R.t !== "descend" || now - R.aT > 1200)) coCount(now); }   /* une descente compte si l'équilibre a été tenu un moment */
+  else if (z === "A" && from === "B" && R.armed && !CO_ATB.test(R.t)) coCount(now); }
 function coCount(now){ const R = CO.rep; R.n++; R.last = now; say(String(R.n));
   const ck = $("sdClock"); ck.style.display = ""; ck.className = "clock"; ck.textContent = String(R.n);
   if (sd.b.mus && musCnt != null) { musCnt = R.n; const n = document.querySelector("#sdCnt .cntrow b"); if (n) n.textContent = String(R.n); }

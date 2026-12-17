@@ -110,12 +110,12 @@ Object.assign(POSES, {
   hs_stal0: {pitch:0.05, arch:0.32, arm:[-0.3,-0.3], armZ:[0.12,0.12], hip:[-2.15,-2.15], hipZ:[0.85,0.85], knee:[0,0], head:-0.15},     // équerre écartée, jambes au-dessus de l'horizontale
   hs_stal1: {pitch:1.05, arch:0.4, arm:[-1.35,-1.35], armZ:[0.05,0.05], hip:[-2.6,-2.6], hipZ:[1.05,1.05], knee:[0,0], head:-0.5},      // le bassin monte derrière, jambes le long des bras
   // de l'équerre (L-sit, jambes serrées) à l'équilibre : le bassin monte derrière, les jambes restent serrées et passent au-dessus
-  lsit0:    {pitch:0.05, arch:0.3, arm:[-0.3,-0.3], armZ:[0.22,0.22], hip:[-1.75,-1.75], hipZ:[0.03,0.03], knee:[0,0], head:-0.1},
+  lsit0:    {palm:1, pitch:0.05, arch:0.3, arm:[-0.3,-0.3], armZ:[0.22,0.22], hip:[-1.75,-1.75], hipZ:[0.03,0.03], knee:[0,0], head:-0.1},
   lsit1:    {pitch:1.0, arch:0.4, arm:[-1.3,-1.3], armZ:[0.26,0.26], hip:[-2.75,-2.75], hipZ:[0.03,0.03], knee:[0,0], head:-0.5},
   lsit2:    {pitch:1.9, arch:0.3, arm:[-2.0,-2.0], armZ:[0.2,0.2], hip:[-2.8,-2.8], hipZ:[0.03,0.03], knee:[0,0], head:-0.5},
   // assis jambes tendues (serrées ou écartées), entre l'accroupi et l'équerre : les pieds ne traversent plus le sol
-  sit:      {feet:true, pitch:0, arch:0.3, arm:[-0.25,-0.25], armZ:[0.22,0.22], hip:[-1.57,-1.57], hipZ:[0.03,0.03], knee:[0,0], head:-0.1, point:1},
-  sit_s:    {feet:true, pitch:0, arch:0.3, arm:[-0.25,-0.25], armZ:[0.22,0.22], hip:[-1.7,-1.7], hipZ:[0.85,0.85], knee:[0,0], head:-0.1, point:1},
+  sit:      {palm:1, feet:true, pitch:0, arch:0.3, arm:[-0.25,-0.25], armZ:[0.22,0.22], hip:[-1.57,-1.57], hipZ:[0.03,0.03], knee:[0,0], head:-0.1, point:1},
+  sit_s:    {palm:1, feet:true, pitch:0, arch:0.3, arm:[-0.25,-0.25], armZ:[0.22,0.22], hip:[-1.7,-1.7], hipZ:[0.85,0.85], knee:[0,0], head:-0.1, point:1},
   hs_stal2: {pitch:1.9, arch:0.2, arm:[-2.05,-2.05], armZ:[0,0], hip:[-2.2,-2.2], hipZ:[1.05,1.05], knee:[0,0], head:-0.5},          // bassin au-dessus des épaules, jambes encore basses
   lv_croc:  P("lever", {roll:0.35, arm:[-0.2,-0.35], elbow:[-1.0,-0.2], armZ:[0,0.35]}),   // deux mains au sol, un seul coude calé dans la hanche
   lv_qdr0:  {pitch:1.15, roll:0.45, arm:[-0.85,-1.1], armZ:[0,0.3], elbow:[-0.9,-0.3], hip:[-1.7,-1.4], hipZ:[0.2,0.3], knee:[1.7,1.5], head:-0.5, feet:true},
@@ -405,10 +405,10 @@ Object.assign(SCRIPTS, {
   m_ipu:   {cut:true, wall:"bars", yaw:-1.25, s:[["stand",0.3,0.1],["m_ip0",0.6,0.3],...LP("m_ip1","m_ip0",3,0.9,0.6)], still:"m_ip1"},
   m_irow:  {cut:true, wall:"bars_hi", yaw:-1.25, s:[["crouch",0.4,0],["dr_sit",0.4,0],["m_ir0",0.6,0.3],...LP("m_ir1","m_ir0",3,0.7,1.0)], still:"m_ir1"},
 });
-const KEYS = ["point","hands","one","spin","arch","twist","pitch","roll","head","arm0","arm1","armZ0","armZ1","elbow0","elbow1","hip0","hip1","hipZ0","hipZ1","hipY0","hipY1","knee0","knee1","armY0","armY1","wr0","wr1"];
+const KEYS = ["point","hands","palm","one","spin","arch","twist","pitch","roll","head","arm0","arm1","armZ0","armZ1","elbow0","elbow1","hip0","hip1","hipZ0","hipZ1","hipY0","hipY1","knee0","knee1","armY0","armY1","wr0","wr1"];
 const flat = name => { const p = POSES[name] || POSES.stand, n = POSES[name] ? name : "stand", e = p.elbow || [0, 0];
   // pointes de pied : tendues dès que les pieds quittent le sol (en gym, un pied en l'air est toujours pointé)
-  return {point:p.point != null ? p.point : FEET[n] || p.feet ? 0 : 1, hands:FEET[n] || p.feet ? 0 : 1, one:p.one ? p.one : n === "oahs" ? 1 : 0, spin:p.spin || 0, arch:p.arch || 0, twist:p.twist != null ? p.twist : Math.max(-0.3, Math.min(0.3, ((p.arm[0] - p.arm[1]) * 0.45 + (p.hip[1] - p.hip[0]) * 0.5) * 0.09)), pitch:p.pitch, roll:p.roll || 0, head:p.head, arm0:p.arm[0], arm1:p.arm[1], armY0:(p.armY || [0,0])[0], armY1:(p.armY || [0,0])[1], wr0:(p.wr || [0,0])[0], wr1:(p.wr || [0,0])[1],
+  return {point:p.point != null ? p.point : FEET[n] || p.feet ? 0 : 1, hands:FEET[n] || p.feet ? 0 : 1, palm:p.palm || 0, one:p.one ? p.one : n === "oahs" ? 1 : 0, spin:p.spin || 0, arch:p.arch || 0, twist:p.twist != null ? p.twist : Math.max(-0.3, Math.min(0.3, ((p.arm[0] - p.arm[1]) * 0.45 + (p.hip[1] - p.hip[0]) * 0.5) * 0.09)), pitch:p.pitch, roll:p.roll || 0, head:p.head, arm0:p.arm[0], arm1:p.arm[1], armY0:(p.armY || [0,0])[0], armY1:(p.armY || [0,0])[1], wr0:(p.wr || [0,0])[0], wr1:(p.wr || [0,0])[1],
     armZ0:p.armZ[0], armZ1:p.armZ[1], elbow0:e[0], elbow1:e[1], hip0:p.hip[0], hip1:p.hip[1], hipZ0:p.hipZ[0], hipZ1:p.hipZ[1], hipY0:(p.hipY || [0,0])[0], hipY1:(p.hipY || [0,0])[1], knee0:p.knee[0], knee1:p.knee[1]}; };
 const mix = (a, b, k) => { const o = {}; KEYS.forEach(key => o[key] = a[key] + (b[key] - a[key]) * k); return o; };
 const ease = t => t*t*(3 - 2*t);
@@ -587,10 +587,10 @@ export function mount(host, opts = {}){
       [["arm", L.sh, qa, "clav" + i], ["fore", L.el, qa, "arm" + i], ["hand", L.wr, qa, "fore" + i], ["thigh", L.hip, ql, "pelvis"], ["shin", L.kn, ql, "thigh" + i], ["foot", L.ank, ql, "shin" + i]].forEach(([n, o, al, par]) => { segQ(o, tgt[n + i]).multiply(al).multiply(rest[n + i]); loc(n + i, par); });
       // les os d'appoint tournent à mi-course entre le tronc et le membre : l'épaule et la hanche ne s'écrasent pas
       [["sh", "arm", "clav" + i], ["hp", "thigh", "pelvis"]].forEach(([h, limb, P]) => { const H = h + i, Lb = limb + i; _q2.copy(tgt[P]).multiply(_q.copy(rest[P]).invert()).multiply(rest[Lb]); tgt[H].copy(_q2).slerp(tgt[Lb], 0.5).multiply(_q.copy(rest[Lb]).invert()).multiply(rest[H]); loc(H, P); }); });
-    // une main qui porte le corps se pose à plat : doigts vers l'arrière en équilibre, vers l'avant en planche ou en équerre
+    // une main qui porte le corps (ou posée au sol, assis) se pose à plat : doigts vers l'arrière en équilibre, vers l'avant en planche ou en équerre
     _u.set(0, 1, 0).applyQuaternion(sp); _bk.set(0, 0, -1).applyQuaternion(sp); _g.set(_u.x - _u.y * _bk.x, 0, _u.z - _u.y * _bk.z);
     if (_g.lengthSq() > 1e-4) { _g.normalize(); const py = root.getWorldPosition(_c3).y; ATH.sides.forEach(({i, handRestInv}) => { const L = limbs[i]; _fd.set(0, -1, 0).applyQuaternion(segQ(L.el, _q2));
-        const w = sstep(-0.45, -0.8, _fd.y) * sstep(-0.05, -0.2, (L.wr.getWorldPosition(_v).y - py) / scale); if (w <= 0) return;
+        const w = sstep(-0.45, -0.8, _fd.y) * Math.max(p.palm, sstep(-0.05, -0.2, (L.wr.getWorldPosition(_v).y - py) / scale));   /* assis, le bassin est aussi bas que les mains : la pose dit qu'elles sont au sol */ if (w <= 0) return;
         _c3.crossVectors(_g, _dn); _m4.makeBasis(_g, _dn, _c3); _q.setFromRotationMatrix(_m4).multiply(handRestInv).multiply(rest["hand" + i]); tgt["hand" + i].slerp(_q, w);
         bones["hand" + i].quaternion.copy(_q.copy(tgt["fore" + i]).invert()).multiply(tgt["hand" + i]); }); }
     model.position.copy(root.position).sub(P0); model.updateMatrixWorld(true);
