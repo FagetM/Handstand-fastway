@@ -533,7 +533,7 @@ $("pgFile").onchange = async e => {
 
 // Série en cours : chrono (maintien) ou saisie (répétitions), puis repos automatique.
 // Étirement à durée imposée : compte à rebours, changement de côté, puis enchaînement sur le suivant.
-let sd = null, sdTimer = null, sdWake = null, AUTO = false, sessRes = {};
+let sd = null, sdTimer = null, sdTick = null, sdWake = null, AUTO = false, sessRes = {};
 // Fin de séance : la charge de chaque figure s’ajuste aux séries réussies ou ratées, puis à ton ressenti.
 function endSession(){
   const ad = S.adapt || (S.adapt = {}), ids = Object.keys(sessRes);
@@ -707,7 +707,7 @@ function startRest(r, nx, title){
     if (!warned && left <= 10 && left > 0) { warned = true; say("Dix secondes. Secoue les poignets, respire."); }
     if (left <= 0) { ck.textContent = "0:00"; ck.className = "clock hit"; if (!done) { done = true; beep(1320, 600); clearInterval(sdTimer); sdTimer = null; if (AUTO) { if (nx) autoGo("rest", 500); else closeEnd(); } } }
     else ck.textContent = mmss(Math.ceil(left)); };
-  tick(); sdTimer = setInterval(tick, 250);
+  tick(); sdTimer = setInterval(sdTick = tick, 250);
 }
 function runFixed(){
   const {s, day, b} = sd, ck = $("sdClock"), dur = sRun(s, day.scale), zen = !!b.zen;
@@ -722,7 +722,7 @@ function runFixed(){
   if (!prep) go(); else ck.className = "clock count";
   $("sdGo").textContent = "J’ai fini";
   if (s.sides) $("sdS").textContent = (sd.bi+1) + "/" + day.blocks.length + ", côté " + sd.side + "/2" + (sd.b.pnf ? ", PNF" : "");
-  sdTimer = setInterval(()=>{
+  sdTimer = setInterval(sdTick = ()=>{
     end += pzShift(); const left = (end - Date.now())/1000;
     if (sd.mode === "count"){ const r = Math.ceil(left); if (r <= 0) go(); else { ck.textContent = String(r); if (r !== last) { last = r; if (r <= 3) beep(440, 120); } } }
     else if (left <= 0){ clearInterval(sdTimer); sdTimer = null; beep(1320, 600);
@@ -769,7 +769,7 @@ $("sdGo").onclick = async e => {
     let said3 = !(sd.tg >= 8);
     const run = () => { sd.mode = "run"; t = performance.now(); sd.t0 = t; ck.className = "clock"; $("sdHint").textContent = hint0; $("sdNote").hidden = !$("sdNoteQ").childElementCount; setTimeout(() => { if (sd && sd.mode === "run") say(cueFor(sd.b)); }, 450); $("sdGo").textContent = AUTO && sd.s.auto ? (/^(st_|b1_|b2_|in_|oa_|pr_)/.test(sd.b.ms || "") ? "J’ai chuté" : "J’arrête") : AUTO ? "Stop" : "Arrêter"; beep(880, 350); };
     if (left > 0) { sd.mode = "count"; ck.className = "clock count"; $("sdGo").textContent = "Annuler"; $("sdHint").textContent = "Mets-toi en position : le chrono démarre dans " + left + " secondes."; say("Départ dans " + left + " secondes.", true); } else run();
-    sdTimer = setInterval(()=>{
+    sdTimer = setInterval(sdTick = ()=>{
       { const d = pzShift(); if (d) { t += d; if (sd.mode === "run") sd.t0 = t; } } const e = (performance.now() - t)/1000;
       if (sd.mode === "count"){ const r = Math.ceil(left - e); if (r <= 0) run(); else { ck.textContent = String(r); if (r !== last) { last = r; if (r <= 3) beep(440, 120); } } }
       else if (sd.mode === "run"){ ck.textContent = e.toFixed(1).replace(".", ","); if (!said3 && e >= sd.tg - 3) { said3 = true; say("Encore trois, en respirant."); }

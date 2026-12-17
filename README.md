@@ -7,6 +7,7 @@ App perso pour suivre ma progression en équilibre sur les mains, jalon par jalo
 - **Musculation et cardio** : en fin de séance, en plus du temps réglé (`muscuBlocks` dans `js/seance.js`) : jambes 2 fois par semaine, haut du corps en séries longues 2 fois, cardio en fractionné 1 à 2 fois (rameur ou circuit au poids du corps). Les répétitions montent d'abord, puis le niveau de l'exercice, puis la charge (gilet lesté ou haltères, déclarés dans le matériel) ; on note les répétitions et les kilos réellement faits ; la zone douloureuse est épargnée. Désactivable dans les Réglages.
 - **Personnage** : un athlète sculpté (`perso/athlete.glb`, fabriqué par `tools/perso3d/` avec Blender) qui reprend os par os les postures calculées par le mannequin de `avatar3d.js` ; le tee-shirt, le débardeur et le short sont de vraies coques posées sur le corps, avec leurs ourlets ; chaque zone prend la couleur choisie dans le vestiaire, et les ombres de contact sont cuites dans le modèle. L'ancien mannequin reste disponible dans les Réglages, et sert de secours si le fichier ne se charge pas.
 - **Chrono** : compte à rebours, bip à l'objectif, record enregistré et jalon validé automatiquement.
+- **Fenêtre flottante** : pendant la séance guidée, l'icône à côté de la croix fait flotter la séance dans un petit cadre (personnage, chrono, consigne) par-dessus une vidéo ou une autre app. C'est l'image dans l'image du navigateur (Chrome sur Android) : on regarde le cadre, ses boutons Pause et Suivant pilotent la séance, les répétitions se notent dans l'app (`js/flottant.js`).
 - **Journal** : historique des essais, jours d'affilée, séances sur 7 jours.
 - **Hors ligne** : les données restent sur l'appareil (export / import dans Réglages).
 
@@ -43,6 +44,7 @@ Les scripts se chargent dans cet ordre et partagent un même espace global ; rie
 | `js/voice.js` | voix de la séance : choix de la voix française la plus naturelle, annonces |
 | `js/drills.js` | exercices d'accompagnement : bibliothèque, choix par figure, bloc prêt à jouer |
 | `js/seance.js` | programmes, séance du jour (`builtinBlocks`), séance guidée, fin de séance |
+| `js/flottant.js` | fenêtre flottante de la séance guidée (image dans l'image) |
 | `js/bilan.js` | bilan de départ et profil : sécurité, objectif, matériel, âge, poids, fragilités, vérifications |
 | `js/zen.js` | Postures : échelles tenues qui s'allongent, souplesse douce, récup, météo du corps |
 | `js/voie.js` | la Voie : pensées, respirations, écoute du corps, carnet, transmettre |
