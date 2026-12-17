@@ -132,7 +132,11 @@ a.yt img{width:112px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;backgr
 a.yt .t{font-weight:600;line-height:1.3}
 .clock{font:300 96px/1 var(--disp);transition:transform .6s ease-in-out;font-variant-numeric:tabular-nums;text-align:center;margin:20px 0 2px}
 .clock.count{color:var(--mut)}.clock.hit{color:var(--acc)}
-#sdPip{margin-right:0}#sdPip[hidden]{display:none}#sdPip[aria-pressed="true"]{color:var(--acc)}   /* fenêtre flottante : l'icône s'allume quand la séance flotte */
+#sdPip,#sdCam{margin-right:0}#sdCam[hidden]{display:none}#sdCam[aria-pressed="true"]{color:var(--acc)}
+.cobox{position:relative;margin:12px auto 0;width:100%;max-width:320px;aspect-ratio:4/3;border-radius:20px;overflow:hidden;background:var(--raise)}.cobox[hidden]{display:none}
+.cobox video,.cobox canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}   /* caméra de face : on se voit comme dans un miroir */
+.cost{position:absolute;left:10px;bottom:10px;padding:6px 12px;border-radius:999px;background:rgba(16,13,24,.78);color:#f3e7d0;font-weight:700;font-size:14px}.cost.on{background:var(--acc);color:var(--onacc)}
+#sdPip[hidden]{display:none}#sdPip[aria-pressed="true"]{color:var(--acc)}   /* fenêtre flottante : l'icône s'allume quand la séance flotte */
 #clockHint{text-align:center;margin-bottom:16px}
 
 /* personnage, niveau */

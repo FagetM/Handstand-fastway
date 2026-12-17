@@ -8,6 +8,7 @@ App perso pour suivre ma progression en équilibre sur les mains, jalon par jalo
 - **Personnage** : un athlète sculpté (`perso/athlete.glb`, fabriqué par `tools/perso3d/` avec Blender) qui reprend os par os les postures calculées par le mannequin de `avatar3d.js` ; le tee-shirt, le débardeur et le short sont de vraies coques posées sur le corps, avec leurs ourlets ; chaque zone prend la couleur choisie dans le vestiaire, et les ombres de contact sont cuites dans le modèle. L'ancien mannequin reste disponible dans les Réglages, et sert de secours si le fichier ne se charge pas.
 - **Chrono** : compte à rebours, bip à l'objectif, record enregistré et jalon validé automatiquement.
 - **Fenêtre flottante** : pendant la séance guidée, l'icône à côté de la croix fait flotter la séance dans un petit cadre (personnage, chrono, consigne) par-dessus une vidéo ou une autre app. C'est l'image dans l'image du navigateur (Chrome sur Android) : on regarde le cadre, ses boutons Pause et Suivant pilotent la séance, les répétitions se notent dans l'app (`js/flottant.js`).
+- **Coach caméra** : l'icône appareil photo de la séance guidée. Le téléphone posé au sol, de profil, reconnaît les équilibres, planches et équerres : le chrono part dès que tu es en position et s'arrête à la chute. Chute avant la cible : tu remontes pour refaire, ou tu restes debout 12 s et le temps est gardé. Pendant la tenue, une correction à la voix (épaules, bras, jambes, bassin). L'image reste dans le téléphone : module de posture MediaPipe copié dans `vendor/mediapipe/` (Apache-2.0), son journal d'usage vers Google coupé (`js/coach.js`).
 - **Journal** : historique des essais, jours d'affilée, séances sur 7 jours.
 - **Hors ligne** : les données restent sur l'appareil (export / import dans Réglages).
 
@@ -44,6 +45,7 @@ Les scripts se chargent dans cet ordre et partagent un même espace global ; rie
 | `js/voice.js` | voix de la séance : choix de la voix française la plus naturelle, annonces |
 | `js/drills.js` | exercices d'accompagnement : bibliothèque, choix par figure, bloc prêt à jouer |
 | `js/seance.js` | programmes, séance du jour (`builtinBlocks`), séance guidée, fin de séance |
+| `js/coach.js` | coach caméra : reconnaissance de la position, chrono automatique, chute, corrections à la voix |
 | `js/flottant.js` | fenêtre flottante de la séance guidée (image dans l'image) |
 | `js/bilan.js` | bilan de départ et profil : sécurité, objectif, matériel, âge, poids, fragilités, vérifications |
 | `js/zen.js` | Postures : échelles tenues qui s'allongent, souplesse douce, récup, météo du corps |

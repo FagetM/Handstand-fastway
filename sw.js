@@ -1,10 +1,10 @@
 // Service worker : l'app s'ouvre instantanément depuis l'appareil, même hors connexion (salle, parc…).
 // Les fichiers de l'app sont mis en cache à l'installation ; chaque nouvelle version change CACHE, s'installe en arrière-plan
 // puis attend que l'utilisateur accepte la mise à jour (ou ferme l'app), pour ne jamais couper une séance en cours.
-const CACHE = "hs-fastway-v285", RUNTIME = "hs-runtime", SPRITES = "hs-sprites";
+const CACHE = "hs-fastway-v286", RUNTIME = "hs-runtime", SPRITES = "hs-sprites";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "icon-mask-512.png",
   "fonts/nunito-latin.woff2", "avatar3d.js", "spr-worker.js", "vendor/three.module.min.js", "vendor/GLTFLoader.js", "vendor/BufferGeometryUtils.js", "perso/athlete.glb",
-  "css/app.css", "js/data.js", "js/state.js", "js/yoga.js", "js/parcours.js", "js/sprites.js", "js/scene.js", "js/cycle.js", "js/souple.js", "js/cerveau.js", "js/views.js", "js/voice.js", "js/drills.js", "js/seance.js", "js/flottant.js", "js/bilan.js", "js/zen.js", "js/voie.js", "js/ciel.js", "js/apprendre-data.js", "js/apprendre.js", "js/main.js"];
+  "css/app.css", "js/data.js", "js/state.js", "js/yoga.js", "js/parcours.js", "js/sprites.js", "js/scene.js", "js/cycle.js", "js/souple.js", "js/cerveau.js", "js/views.js", "js/voice.js", "js/drills.js", "js/seance.js", "js/flottant.js", "js/coach.js", "js/bilan.js", "js/zen.js", "js/voie.js", "js/ciel.js", "js/apprendre-data.js", "js/apprendre.js", "js/main.js"];
 
 self.addEventListener("install", e => {
   // tout ou rien : si un seul fichier manque (réseau instable), la nouvelle version ne s'installe pas et l'ancienne reste entière
@@ -14,7 +14,7 @@ const ANIM_KEEP = false;   // false pour cette version : les images fixes ont é
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== RUNTIME && k !== SPRITES).map(k => caches.delete(k))))
     // les copies de passage des fichiers de l'app sont purgées : jamais de mélange entre deux versions
-    .then(() => caches.open(RUNTIME)).then(c => c.keys().then(ks => Promise.all(ks.filter(r => !new URL(r.url).pathname.includes("/programs/") && !(new URL(r.url).pathname.includes("/anim/") && ANIM_KEEP)).map(r => c.delete(r)))))
+    .then(() => caches.open(RUNTIME)).then(c => c.keys().then(ks => Promise.all(ks.filter(r => !new URL(r.url).pathname.includes("/programs/") && !(new URL(r.url).pathname.includes("/anim/") && ANIM_KEEP) && !new URL(r.url).pathname.includes("/vendor/mediapipe/")).map(r => c.delete(r)))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener("message", e => { if (e.data === "skip") self.skipWaiting(); });

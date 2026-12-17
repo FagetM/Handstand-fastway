@@ -297,10 +297,12 @@
 <dialog id="sd">
   <div style="display:flex;gap:12px;align-items:flex-start">
     <div class="grow"><div class="lab" id="sdS"></div><h2 id="sdT" style="margin-top:6px"></h2></div>
+    <button class="x" id="sdCam" aria-label="Coach caméra : le chrono part tout seul quand tu es en position" aria-pressed="false" hidden><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2 6.5a2 2 0 0 1 2-2h2l1.4-2h5.2l1.4 2h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/><circle cx="10" cy="10.5" r="3.2"/></svg></button>
     <button class="x" id="sdPip" aria-label="Fenêtre flottante : faire autre chose pendant la séance" aria-pressed="false" hidden><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="1.5" y="3.5" width="17" height="13" rx="2.5"/><rect x="9.5" y="9.5" width="7" height="5" rx="1.2" fill="currentColor" stroke="none"/></svg></button>
     <button class="x" id="sdX" aria-label="Fermer"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2l12 12M14 2L2 14"/></svg></button>
   </div>
   <div id="sdArt"></div>
+  <div id="coBox" class="cobox" hidden><video muted playsinline></video><canvas></canvas><span class="cost" id="coSt"></span></div>
   <p id="sdHow"></p>
   <div id="sdVid"></div>
   <div class="clock" id="sdClock">0,0</div>
@@ -332,6 +334,7 @@
 <script src="js/drills.js" defer></script>
 <script src="js/seance.js" defer></script>
 <script src="js/flottant.js" defer></script>
+<script src="js/coach.js" defer></script>
 <script src="js/bilan.js" defer></script>
 <script src="js/zen.js" defer></script>
 <script src="js/voie.js" defer></script>

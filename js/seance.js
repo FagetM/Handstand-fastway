@@ -640,7 +640,8 @@ function openSet(bi, si){ cntOff(); { const rb = $("sdRes"); if (rb) rb.hidden =
   $("sdHint").textContent = nbsp($("sdHint").textContent);
   if (!$("sd").open) $("sd").showModal();
   say(setSay(b, s, si, fx, tg, day));
-  if (AUTO) { const timed = fx ? s.dur != null : b.kind === "hold";
+  const coach = window.coTake ? coTake() : false;   // coach caméra : c'est lui qui lancera le chrono, dès que tu seras en position
+  if (AUTO && !coach) { const timed = fx ? s.dur != null : b.kind === "hold";
     if (timed) { if (!fx) $("sdHint").textContent = nbsp(s.auto ? "Tiens " + tg + unit(b) + " : l’arrêt est automatique. Touche le bouton si tu chutes avant." : "Tiens le plus longtemps possible, puis touche Stop." + (tg ? " Cible : " + tg + unit(b).replace(/\.$/, "") + "." : "")); autoGo("idle", voiceOn() && !S.countdown ? 2600 : 900); } }
 }
 // ce que la voix annonce à l’ouverture d’une série : le nom, la série, la cible
@@ -765,9 +766,9 @@ $("sdGo").onclick = async e => {
   }
   if (sd.mode === "idle"){
     keepAwake(sdKeep);
-    const left = cdSec(), hint0 = $("sdHint").textContent; let t = performance.now(), last = -1, hit = false; $("sdRedo").hidden = false;
+    const left = sd.camGo ? 0 : cdSec(), hint0 = $("sdHint").textContent; let t = performance.now(), last = -1, hit = false; $("sdRedo").hidden = false;
     let said3 = !(sd.tg >= 8);
-    const run = () => { sd.mode = "run"; t = performance.now(); sd.t0 = t; ck.className = "clock"; $("sdHint").textContent = hint0; $("sdNote").hidden = !$("sdNoteQ").childElementCount; setTimeout(() => { if (sd && sd.mode === "run") say(cueFor(sd.b)); }, 450); $("sdGo").textContent = AUTO && sd.s.auto ? (/^(st_|b1_|b2_|in_|oa_|pr_)/.test(sd.b.ms || "") ? "J’ai chuté" : "J’arrête") : AUTO ? "Stop" : "Arrêter"; beep(880, 350); };
+    const run = () => { sd.mode = "run"; t = performance.now() - (sd.camLead || 0); sd.camLead = 0; sd.t0 = t; ck.className = "clock"; $("sdHint").textContent = hint0; $("sdNote").hidden = !$("sdNoteQ").childElementCount; setTimeout(() => { if (sd && sd.mode === "run") say(cueFor(sd.b)); }, 450); $("sdGo").textContent = AUTO && sd.s.auto ? (/^(st_|b1_|b2_|in_|oa_|pr_)/.test(sd.b.ms || "") ? "J’ai chuté" : "J’arrête") : AUTO ? "Stop" : "Arrêter"; beep(880, 350); };
     if (left > 0) { sd.mode = "count"; ck.className = "clock count"; $("sdGo").textContent = "Annuler"; $("sdHint").textContent = "Mets-toi en position : le chrono démarre dans " + left + " secondes."; say("Départ dans " + left + " secondes.", true); } else run();
     sdTimer = setInterval(sdTick = ()=>{
       { const d = pzShift(); if (d) { t += d; if (sd.mode === "run") sd.t0 = t; } } const e = (performance.now() - t)/1000;
